@@ -1,0 +1,164 @@
+{
+  "section-core-tees": {
+    "src": "/images/placeholders/section-core-tees.webp",
+    "width": 1060,
+    "height": 1140,
+    "alt": "Woman in a fitted cream T-shirt looking down, hair in a loose bun"
+  },
+  "section-pastel-edit": {
+    "src": "/images/placeholders/section-pastel-edit.webp",
+    "width": 1124,
+    "height": 1140,
+    "alt": "Woman in a fitted blush-pink T-shirt against a soft pink wall"
+  },
+  "section-neutrals": {
+    "src": "/images/placeholders/section-neutrals.webp",
+    "width": 1152,
+    "height": 1140,
+    "alt": "Woman in a fitted sage-green T-shirt against a warm neutral wall"
+  },
+  "section-fabric": {
+    "src": "/images/placeholders/section-fabric.webp",
+    "width": 1472,
+    "height": 1016,
+    "alt": "Close-up of soft blush, sage and cream fabric folds"
+  },
+  "section-lifestyle": {
+    "src": "/images/placeholders/section-lifestyle.webp",
+    "width": 1908,
+    "height": 968,
+    "alt": "Woman reclining in a fitted espresso-brown T-shirt and cream trousers beside a sunlit wall"
+  },
+  "section-secondary": {
+    "src": "/images/placeholders/section-secondary.webp",
+    "width": 1580,
+    "height": 968,
+    "alt": "Woman in a fitted sky-blue T-shirt in warm sunlight beside green leaves"
+  },
+  "board-hero-ivory": {
+    "src": "/images/placeholders/board-hero-ivory.webp",
+    "width": 1920,
+    "height": 1476,
+    "alt": "Woman with long dark hair in a fitted cream T-shirt, relaxing in warm sunlight beside a leafy plant"
+  },
+  "board-hero-ivory-portrait": {
+    "src": "/images/placeholders/board-hero-ivory-portrait.webp",
+    "width": 1108,
+    "height": 1476,
+    "alt": "Woman with long dark hair in a fitted cream T-shirt, relaxing in warm sunlight"
+  },
+  "board-model-blush": {
+    "src": "/images/placeholders/board-model-blush.webp",
+    "width": 1004,
+    "height": 1476,
+    "alt": "Woman in a fitted blush-pink T-shirt, looking up into the light"
+  },
+  "board-model-sage": {
+    "src": "/images/placeholders/board-model-sage.webp",
+    "width": 996,
+    "height": 1476,
+    "alt": "Woman in a fitted sage-green T-shirt in warm sunlight"
+  },
+  "board-model-espresso": {
+    "src": "/images/placeholders/board-model-espresso.webp",
+    "width": 976,
+    "height": 1476,
+    "alt": "Woman in a fitted espresso-brown T-shirt, one hand in her hair"
+  },
+  "board-model-black": {
+    "src": "/images/placeholders/board-model-black.webp",
+    "width": 1084,
+    "height": 872,
+    "alt": "Woman in a fitted black T-shirt, eyes closed in the sun"
+  },
+  "board-model-sky": {
+    "src": "/images/placeholders/board-model-sky.webp",
+    "width": 1200,
+    "height": 872,
+    "alt": "Woman in a fitted sky-blue T-shirt resting against a sunlit wall"
+  },
+  "board-fit-back": {
+    "src": "/images/placeholders/board-fit-back.webp",
+    "width": 1228,
+    "height": 872,
+    "alt": "Back view of a woman wearing a fitted blush-pink T-shirt, hair in a loose bun"
+  },
+  "board-hangers": {
+    "src": "/images/placeholders/board-hangers.webp",
+    "width": 1764,
+    "height": 828,
+    "alt": "Fitted tees in cream, blush, sage, taupe, espresso, black and sky blue hanging on a wooden rail"
+  },
+  "board-product-cream": {
+    "src": "/images/placeholders/board-product-cream.webp",
+    "width": 720,
+    "height": 844,
+    "alt": "Fitted cream T-shirt, flat studio shot"
+  },
+  "board-product-blush": {
+    "src": "/images/placeholders/board-product-blush.webp",
+    "width": 700,
+    "height": 844,
+    "alt": "Fitted blush-pink T-shirt, flat studio shot"
+  },
+  "board-product-sage": {
+    "src": "/images/placeholders/board-product-sage.webp",
+    "width": 704,
+    "height": 844,
+    "alt": "Fitted sage-green T-shirt, flat studio shot"
+  },
+  "board-product-espresso": {
+    "src": "/images/placeholders/board-product-espresso.webp",
+    "width": 700,
+    "height": 844,
+    "alt": "Fitted espresso-brown T-shirt, flat studio shot"
+  },
+  "board-product-black": {
+    "src": "/images/placeholders/board-product-black.webp",
+    "width": 704,
+    "height": 844,
+    "alt": "Fitted black T-shirt, flat studio shot"
+  },
+  "board-product-sky": {
+    "src": "/images/placeholders/board-product-sky.webp",
+    "width": 704,
+    "height": 844,
+    "alt": "Fitted sky-blue T-shirt, flat studio shot"
+  },
+  "card-cream": {
+    "src": "/images/placeholders/card-cream.webp",
+    "width": 552,
+    "height": 628,
+    "alt": "Model in a fitted cream T-shirt and white jeans"
+  },
+  "card-blush": {
+    "src": "/images/placeholders/card-blush.webp",
+    "width": 560,
+    "height": 628,
+    "alt": "Model in a fitted blush-pink T-shirt"
+  },
+  "card-sage": {
+    "src": "/images/placeholders/card-sage.webp",
+    "width": 512,
+    "height": 628,
+    "alt": "Model in a fitted sage-green T-shirt"
+  },
+  "card-black": {
+    "src": "/images/placeholders/card-black.webp",
+    "width": 568,
+    "height": 628,
+    "alt": "Model in a fitted black T-shirt, one arm raised"
+  },
+  "card-sky": {
+    "src": "/images/placeholders/card-sky.webp",
+    "width": 504,
+    "height": 628,
+    "alt": "Model in a fitted sky-blue T-shirt"
+  },
+  "lifestyle-chocolate": {
+    "src": "/images/placeholders/lifestyle-chocolate.webp",
+    "width": 1724,
+    "height": 844,
+    "alt": "Woman reclining in a fitted chocolate-brown T-shirt and cream trousers"
+  }
+}

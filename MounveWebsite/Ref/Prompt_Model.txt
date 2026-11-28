@@ -1,0 +1,127 @@
+MOUNVE — WEBSITE VISUAL IMPLEMENTATION BRIEF
+
+Use the attached Mounve concept image as the primary visual reference for building our premium women’s fitted T-shirt e-commerce website.
+
+I have provided:
+
+1. The Mounve homepage concept image.
+2. The existing living-gradient HTML prototype.
+3. The original Mounve logo.
+
+1. Overall visual direction
+
+Create a premium, editorial fashion shopping experience for Mounve.
+
+The website should feel elegant, warm, feminine, modern and minimal. Take inspiration from the attached concept’s photography, spacing, pastel palette and visual storytelling, while building an original, fully functional website.
+
+Use:
+
+* Warm ivory and cream backgrounds.
+* Blush pink, sage green, soft taupe and chocolate brown accents.
+* Premium editorial typography with elegant headings and readable body text.
+* Soft natural sunlight and realistic fashion photography.
+* Generous whitespace, subtle borders and refined transitions.
+* Smooth, organic gradient blending between website sections.
+
+Avoid clutter, excessive animations, loud colours, generic ecommerce templates and unnecessary decorative elements.
+
+2. Important: use the reference correctly
+
+The attached image is a visual moodboard, NOT a single image to use as the entire homepage.
+
+Do not display the whole collage as a website background.
+
+Instead, recreate its individual visual ideas as real website sections:
+
+* A spacious editorial hero with a model wearing a fitted T-shirt.
+* A collection section featuring core essentials and pastel colours.
+* A product grid with individual product images.
+* A fabric and fit storytelling section.
+* A colour palette or colour-selection section.
+* A final brand statement and footer.
+
+Use separate image files for each section. Reuse images only when appropriate.
+
+3. Image asset requirements
+
+Inspect the project structure and create a clean, organised image asset structure, such as:
+
+public/images/placeholders/
+hero-editorial.webp
+model-ivory.webp
+model-blush.webp
+model-sage.webp
+model-neutral.webp
+product-ivory.webp
+product-blush.webp
+product-sage.webp
+product-brown.webp
+fabric-detail.webp
+collection-editorial.webp
+
+Adapt filenames to the actual assets you create.
+
+If you have image-generation capabilities available, create cohesive placeholder images matching the attached concept. Otherwise, use suitable existing assets or clearly labelled temporary image placeholders. Do not claim that image files have been generated unless they actually exist.
+
+Every image should have a clear purpose, suitable aspect ratio, consistent lighting and an appropriate crop.
+
+Do not stretch images or use one image repeatedly across the entire website.
+
+4. Preserve the original Mounve logo
+
+Use the supplied original logo file exactly as provided.
+
+Do not redraw, regenerate, recolour, distort, crop or replace the logo with text, an icon or an AI-generated approximation.
+
+Maintain its proportions and use it consistently in the header and footer.
+
+5. Website behaviour
+
+Build a responsive website, not a static visual mockup.
+
+Desktop:
+
+* Spacious editorial layouts.
+* Large fashion imagery.
+* Subtle cursor-responsive gradients where appropriate.
+* Smooth section transitions.
+* Refined product hover effects.
+
+Mobile:
+
+* Portrait-oriented hero imagery.
+* Clear navigation and accessible shopping controls.
+* Swipeable product carousels where appropriate.
+* Fast loading and no horizontal overflow.
+* Comfortable text sizes and tap targets.
+
+Respect reduced-motion preferences and keep animations performant.
+
+6. Ecommerce requirements
+
+Implement the actual frontend interactions supported by the existing project, including product cards, product details, colour and size selection, cart interactions and navigation.
+
+Use clearly labelled placeholder product data wherever actual product details are unavailable.
+
+Do not invent real prices, stock availability, shipping promises or checkout integrations. Clearly separate demo functionality from production-ready purchasing.
+
+7. Technical workflow
+
+Before modifying the project:
+
+1. Inspect the existing files, framework and dependencies.
+2. Review the supplied prototype and identify reusable functionality.
+3. Map the concept image to actual website sections and image assets.
+4. Explain the implementation plan briefly.
+
+Then implement the website in manageable phases, preserving working code and testing each phase.
+
+Optimise images, accessibility, SEO, responsiveness and loading performance.
+
+Definition of done
+
+The result should feel like a cohesive premium fashion brand rather than a collection of unrelated images.
+
+The reference image should guide the visual direction, while the actual website remains responsive, maintainable and functional.
+
+Start by inspecting the project and identifying exactly which image assets and components need to be created. Do not overwrite existing files before reviewing them.

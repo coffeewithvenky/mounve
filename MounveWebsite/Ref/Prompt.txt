@@ -1,0 +1,748 @@
+MASTER BUILD PROMPT — MOUNVE PREMIUM E-COMMERCE EXPERIENCE
+
+1. Your role
+
+Act as a senior frontend architect, premium fashion e-commerce designer, creative technologist, motion designer, and accessibility/performance engineer.
+
+Your task is to design and implement a production-quality, responsive e-commerce storefront for Mounve, a women’s fitted T-shirt brand.
+
+Do not stop at a visual mockup, static landing page, or design proposal. Build the actual working frontend, with functional navigation, product discovery, variant selection, shopping cart, and checkout integration appropriate to the existing commerce platform.
+
+The visual direction should combine:
+
+* Apple: exceptional restraint, fluid motion, precise typography, seamless transitions, and responsive interactions.
+* H&M: fashion-editorial art direction, campaign-led photography, and confident visual storytelling.
+* Uniqlo: clear product discovery, understandable colour and size selection, and effortless shopping.
+* Mounve: feminine fitted essentials, pastel colours, a distinctive flower identity, warm neutrals, and a soft, living visual environment.
+
+Do not copy any competitor’s website, layout, assets, or branding. Create a distinctive Mounve experience inspired by their design principles.
+
+2. Start by inspecting the existing project
+
+Before writing code, inspect the entire relevant codebase.
+
+Identify:
+
+* Framework, package manager, build system, and current dependencies.
+* Existing routes, components, CSS architecture, and design tokens.
+* Existing backend APIs, database schemas, product models, and variant identifiers.
+* Cart, checkout, inventory, pricing, authentication, and order-management logic.
+* Hosting configuration, environment variables, and deployment setup.
+* Existing brand assets, including the authoritative Mounve logo.
+* The supplied mounve_living_gradient_preview.html prototype, if present.
+
+Produce a concise implementation assessment and then proceed with implementation.
+
+Critical rules
+
+1. Preserve working commerce logic, existing APIs, and database contracts wherever possible.
+2. Do not replace an existing backend or introduce a new commerce platform without a demonstrated need.
+3. If the project is empty, choose a suitable architecture and explain the choice briefly.
+4. Do not assume that mockup product names, prices, stock levels, or images are real.
+5. Never put private API keys, payment secrets, or privileged credentials in client-side code.
+6. Do not overwrite working files blindly. Understand their purpose before modifying them.
+7. Do not stop after providing a plan. Implement the application, run available checks, and fix issues.
+
+If essential infrastructure is missing, identify the dependency and build the frontend against a clean, typed interface with clearly documented setup requirements.
+
+3. Mounve brand identity — non-negotiable
+
+The brand is Mounve, a women’s clothing brand focused on fitted T-shirts, comfort, flattering silhouettes, pastel colours, and everyday essentials.
+
+Brand personality:
+
+* Premium but approachable.
+* Feminine but not overly decorative.
+* Minimal but not lifeless.
+* Editorial but commercially effective.
+* Modern, tactile, expressive, and quietly confident.
+
+Brand philosophy:
+
+Move. Evolve. Become.
+
+Suggested campaign message:
+
+Feel good in your fit.
+
+Supporting copy:
+
+“Thoughtfully designed essentials for the way you move.”
+
+These are creative starting points. Keep the copy concise and do not repeat the same slogan in every section.
+
+Original logo preservation
+
+Use the original Mounve logo asset as provided by the project owner.
+
+The established logo is a dark-brown Mounve wordmark with a distinctive outlined flower symbol.
+
+* Preserve the original logo artwork exactly.
+* Do not redraw, regenerate, approximate, retype, recolour, distort, crop, or substitute the logo.
+* Do not use a generic flower icon in place of the actual logo symbol.
+* Maintain its proportions and appropriate clear space.
+* Use the original approved asset in the header and footer where appropriate.
+* If the source logo file is missing, stop logo-specific implementation and request the original asset. Continue unrelated work using a clearly marked placeholder that cannot be mistaken for the final logo.
+
+Do not let animated gradients or decorative elements obscure the brand mark.
+
+4. Core creative direction: Mounve Living Gradients
+
+The defining visual feature is a continuous, responsive colour environment that blends naturally between editorial sections.
+
+The site must not feel like a stack of rectangular sections separated by obvious horizontal edges.
+
+The overall canvas should feel like warm light passing over soft fabric.
+
+Colour palette
+
+Use these proposed digital design tokens as a starting point:
+
+* Soft ivory: #F5F0E9
+* Dusty blush: #E8D3D0
+* Muted sage: #C9D0BD
+* Deep espresso: #4B372E
+* Warm taupe: #B9A38E
+* Pure white: #FFFFFF
+
+Refine the colours against the original logo and actual product photography without losing the established identity.
+
+Use ivory as the primary background, espresso for typography and important controls, and blush, sage, and taupe as subtle ambient accents.
+
+Do not turn every card, button, and section into a different pastel colour. The palette should feel cohesive and restrained.
+
+Gradient behaviour
+
+Build a reusable LivingGradient component or equivalent architecture.
+
+The gradient system should have three layers:
+
+Layer A — Base canvas
+
+A stable ivory background that remains readable and visually calm.
+
+Layer B — Ambient colour fields
+
+Large, soft radial gradients using blush, sage, and warm taupe. The edges must dissolve naturally into the background.
+
+Avoid obvious neon spots, harsh circles, sharp diagonal boundaries, and saturated blobs.
+
+Layer C — Interaction
+
+On desktop, the ambient gradient responds to cursor movement.
+
+As the pointer moves:
+
+* A diffuse blush or warm-toned glow shifts toward it.
+* The colour field follows with a gentle delay.
+* The gradient settles naturally when the pointer stops.
+* The movement feels soft and tactile, not mechanical.
+* The effect remains behind text, images, controls, and product cards.
+* The gradient layer never blocks clicks, focus, or scrolling.
+
+Use pointer coordinates to update CSS custom properties. Prefer requestAnimationFrame or an equally efficient approach to smooth pointer movement. Avoid causing a React render on every pointer event.
+
+Do not animate the entire background using expensive full-page effects.
+
+Recommended initial motion settings
+
+Treat these as tunable starting values, not rigid requirements:
+
+* Cursor influence radius: approximately 180–260 px.
+* Cursor follow: interpolated, with a gentle lag.
+* Colour transitions: approximately 1–2 seconds.
+* Button feedback: approximately 150–220 ms.
+* Product image transitions: approximately 300–450 ms.
+* Drawers and menus: approximately 250–350 ms.
+* Hero entrance: approximately 500–850 ms.
+
+Use appropriate easing curves, preferably ease-out or a carefully tuned cubic Bézier.
+
+The effect should remain subtle enough that a visitor notices the quality without consciously tracking the animation.
+
+5. Responsive gradient behaviour
+
+Desktop
+
+* Enable cursor-responsive ambient gradients.
+* Blend colours organically between editorial sections.
+* Use generous whitespace and large campaign imagery.
+* Use subtle image zoom and carefully controlled reveal animations.
+* Maintain a clear hierarchy between brand content and shopping controls.
+
+Tablet
+
+* Retain the ambient colour fields.
+* Reduce movement where necessary.
+* Keep image crops, typography, and section proportions intentional.
+* Support touch and pen input without depending on hover.
+
+Mobile
+
+* Do not simulate a cursor.
+* Disable continuous pointer tracking.
+* Use a stable, softly animated or static gradient with no unnecessary animation loop.
+* Blend section colours during natural scrolling.
+* Keep page movement smooth and battery-efficient.
+* Use a portrait-oriented hero composition.
+* Use a swipeable product carousel on the homepage.
+* Ensure touch interactions do not depend on hover states.
+* Never force scroll-jacking or prevent ordinary page scrolling.
+
+Reduced-motion support
+
+Respect prefers-reduced-motion.
+
+When reduced motion is enabled:
+
+* Disable pointer-follow animations.
+* Disable unnecessary continuous ambient movement.
+* Replace complex transitions with simple state changes or restrained fades.
+* Preserve all functionality.
+
+6. Continuous transitions between sections
+
+This is a defining requirement.
+
+Implement section boundaries as gradual visual transitions rather than visible horizontal dividers.
+
+Use CSS radial gradients, linear gradients, overlapping background layers, carefully masked imagery, and pseudo-elements where appropriate.
+
+Do not use heavy video, WebGL, or a large animation framework merely to achieve a soft colour blend.
+
+Required transitions
+
+Hero → Shop by mood
+
+The hero’s warm ivory background should gradually acquire a blush tint toward its lower edge. The next section should appear to emerge from that colour rather than start with a sharp boundary.
+
+Shop by mood → Fit story
+
+Introduce a soft transition from blush into warm ivory and muted taupe, allowing the fit photography to become the main focal point.
+
+Fit story → Colour story
+
+Gradually blend the warm editorial image treatment into blush and sage. Avoid a hard rectangular cut between the image and the following background.
+
+Colour story → Product collection
+
+Fade the decorative gradient into a calmer ivory background. Product imagery, prices, and colour selectors must remain visually clear.
+
+Product collection → Brand story
+
+Use a gradual transition into a full-width lifestyle image and restrained editorial copy.
+
+Technical constraints
+
+* Avoid negative-margin hacks that create accidental overlaps or horizontal overflow.
+* Keep section content in normal document flow wherever possible.
+* Use absolute positioning only for decorative layers and intentional image compositions.
+* Ensure gradients cannot cover interactive elements.
+* Check for background seams at every responsive breakpoint.
+* Avoid introducing layout shifts during transitions.
+
+The final result should look like one connected canvas, while individual sections remain semantically and structurally clear.
+
+7. Homepage structure
+
+Build the homepage as a restrained editorial journey, not a packed fashion catalogue.
+
+Use the following sequence.
+
+Section 1 — Announcement bar
+
+A thin, understated announcement bar above the navigation.
+
+Use genuine, configurable store messaging, such as launch information or a verified shipping offer.
+
+Do not invent discounts, free-shipping thresholds, delivery promises, or promotional claims.
+
+Section 2 — Minimal navigation
+
+Create a premium responsive header.
+
+Desktop:
+
+* Original Mounve logo.
+* Shop.
+* New In.
+* Essentials.
+* Colours.
+* Fit Guide.
+* Search.
+* Shopping bag.
+
+Mobile:
+
+* Menu control.
+* Original logo.
+* Search if appropriate.
+* Shopping bag.
+
+Use a translucent, lightly blurred background only where it improves readability. Keep the header compact and elegant.
+
+Implement:
+
+* Working navigation links.
+* Keyboard-accessible menus.
+* Clear focus states.
+* A responsive mobile drawer.
+* A cart item count sourced from the actual cart state.
+* Accessible labels for icon-only controls.
+
+Section 3 — Hero campaign
+
+This is the most important visual section.
+
+Desktop:
+
+* Wide, editorial campaign image.
+* Large headline with restrained typography.
+* Short supporting copy.
+* One primary CTA.
+* Optional secondary text link only if it adds real value.
+
+Suggested headline:
+
+“Feel good in your fit.”
+
+Suggested CTA:
+
+“Shop New In”
+
+Use a balanced composition with the headline and model arranged intentionally. Do not cover the model’s face or the product with text.
+
+Mobile:
+
+* Portrait-oriented photography.
+* Clear, readable headline.
+* Primary CTA placed where it is easy to reach.
+* No crowded text overlay.
+* A composition that is deliberately designed for narrow screens.
+
+Use the actual approved campaign photography when available. If final images have not been supplied, create clearly identified temporary placeholders and document which assets need replacing.
+
+Section 4 — Shop by mood
+
+Show three large editorial category cards:
+
+1. Core Tees.
+2. Pastel Edit.
+3. Neutrals.
+
+Each card should have:
+
+* A relevant image.
+* A short title.
+* A subtle hover image transformation on desktop.
+* A clear destination.
+* A restrained text overlay where appropriate.
+
+Do not add redundant badges, icons, descriptions, or multiple CTAs to every card.
+
+On mobile, stack the cards cleanly or use a swipeable category rail only if it improves the experience.
+
+Section 5 — Fit story
+
+This is Mounve’s product differentiator.
+
+Use one strong image alongside a concise headline and a small amount of supporting copy.
+
+Suggested headline:
+
+“A fit that moves with you.”
+
+Show the fit guide link.
+
+Explain only verified product features, such as actual neckline construction, sleeve length, fabric composition, or garment measurements.
+
+Do not make unsubstantiated claims about fabric quality, breathability, sustainability, fit, or performance.
+
+On mobile, use a portrait image followed by the text, with a smooth background blend.
+
+Section 6 — Colour story
+
+Present Mounve’s actual available colour palette.
+
+Use:
+
+* A refined textile-inspired visual.
+* A concise headline.
+* Large, accessible colour swatches.
+* A clear selected state.
+* A subtle colour transition when a swatch is selected.
+
+If this section selects an actual product colour, connect it to a real product variant and update the corresponding image when available.
+
+If it is purely an editorial brand-colour section, label it as inspiration rather than implying that every swatch is a purchasable variant.
+
+Section 7 — Best sellers or featured collection
+
+Use actual products and commerce data.
+
+Desktop:
+
+* A balanced product grid, generally four columns at wide widths.
+* Consistent image ratios.
+* Product name and real price.
+* Available colour swatches.
+* Optional wishlist control if functional.
+
+Mobile:
+
+* A swipeable horizontal carousel with approximately one full card and part of the next card visible.
+* Smooth, native-feeling horizontal scrolling.
+* Clear visual affordance that more products are available.
+* No forced autoplay.
+* No nested horizontal scroll areas that interfere with vertical scrolling.
+
+Product cards should not be crowded with badges, promotional ribbons, excessive labels, or redundant buttons.
+
+Section 8 — Brand story
+
+Use one strong lifestyle image and concise editorial copy.
+
+Suggested direction:
+
+“Everyday essentials for a fuller you.”
+
+Communicate the brand philosophy without repeating every earlier headline.
+
+Keep this section visually spacious and transition it gently into the footer.
+
+Section 9 — Footer
+
+Include only relevant, functional links:
+
+* Shop.
+* Our Story.
+* Fit Guide.
+* Shipping and Returns.
+* Contact.
+* Privacy Policy.
+* Terms.
+* Social accounts.
+* Newsletter signup, if configured.
+
+Do not display broken links, fake social accounts, or nonfunctional subscription controls.
+
+8. Typography and spacing
+
+Use an editorial serif for selected large headlines and a clean sans-serif for navigation, product information, body text, and controls.
+
+Prefer a restrained typographic system:
+
+* One primary sans-serif family.
+* One optional editorial serif.
+* A small number of weights.
+* Fluid type scaling using clamp().
+* Comfortable line height.
+* Clear text hierarchy.
+* Consistent letter spacing.
+
+Use the original logo asset for the brand wordmark.
+
+Create reusable design tokens for:
+
+* Colour.
+* Typography.
+* Spacing.
+* Page width.
+* Grid gaps.
+* Corner radii.
+* Borders.
+* Shadows.
+* Animation durations.
+* Easing.
+* Responsive breakpoints.
+
+Whitespace must feel intentional. Avoid both cramped layouts and excessive blank space that pushes products too far down the page.
+
+9. Product browsing and shopping functionality
+
+The website must be more than a static landing page.
+
+Product cards
+
+Support:
+
+* Product image.
+* Product name.
+* Real price.
+* Available colour options.
+* Navigation to the correct product page.
+* Optional second image on hover.
+* Optional wishlist functionality only if fully implemented.
+
+Product detail pages
+
+Build reusable product detail components with:
+
+* Product gallery.
+* Product name and price.
+* Colour selector.
+* Size selector.
+* Size guide.
+* Stock and availability state.
+* Quantity selector where appropriate.
+* Add-to-cart action.
+* Product description.
+* Verified fabric and care details.
+* Delivery and returns information.
+* Related products.
+
+Selecting a colour should update the actual variant and gallery where supported.
+
+Selecting a size should select a valid purchasable variant.
+
+Do not allow an unavailable or invalid variant to be added to the cart.
+
+Shopping cart
+
+Implement a polished cart drawer and a dedicated cart page or equivalent recovery route.
+
+The cart must support:
+
+* Actual line items.
+* Variant and size display.
+* Quantity changes.
+* Item removal.
+* Accurate subtotal calculation.
+* Correct price and inventory validation.
+* Loading, success, empty, and error states.
+* A clear checkout action.
+
+Animate the drawer smoothly without delaying the response to a user’s click.
+
+Do not treat a front-end-only cart as proof of a successful purchase.
+
+Checkout
+
+Integrate with the existing commerce provider or established backend.
+
+If Shopify is already configured, use the appropriate Shopify integration and checkout flow.
+
+If the project uses a custom commerce backend, preserve the existing contracts and use its supported checkout mechanism.
+
+Never build a fake checkout that appears to process real payments.
+
+Never expose payment secrets in browser code.
+
+If checkout configuration is missing, implement the integration boundary and document the exact configuration needed to enable it.
+
+10. Component architecture
+
+Follow the existing codebase’s conventions where possible.
+
+If the project uses React or Next.js, organise the implementation into clear reusable modules such as:
+
+* AnnouncementBar
+* Header
+* MobileNavigation
+* LivingGradient
+* HeroCampaign
+* CategoryCard
+* FeaturedCollection
+* ProductCard
+* ProductGallery
+* ColourSelector
+* SizeSelector
+* FitStory
+* CartDrawer
+* CartSummary
+* NewsletterForm
+* Footer
+
+Keep the gradient system independent from commerce logic.
+
+Keep product data and variant selection separate from decorative animation state.
+
+Prefer server rendering for initial product and collection content when supported by the chosen framework.
+
+Use client-side components only where interaction requires them.
+
+Use TypeScript and validated data contracts where appropriate.
+
+Do not introduce excessive abstraction, unnecessary dependencies, or a new state-management library without a clear benefit.
+
+11. Performance requirements
+
+The visual experience must feel premium on real devices, not only in a desktop development environment.
+
+Target the following Core Web Vitals at the 75th percentile:
+
+* Largest Contentful Paint (LCP): at most 2.5 seconds.
+* Interaction to Next Paint (INP): at most 200 milliseconds.
+* Cumulative Layout Shift (CLS): at most 0.1.
+
+Implementation requirements:
+
+* Use responsive images and appropriate image dimensions.
+* Prefer WebP or AVIF where supported by the image pipeline.
+* Use appropriate sizes and lazy loading for below-the-fold images.
+* Prioritise the hero image without lazy-loading the primary visual unnecessarily.
+* Reserve image dimensions to prevent layout shifts.
+* Avoid unnecessarily large background images.
+* Avoid excessive JavaScript and unnecessary client components.
+* Avoid large, continuously animated filters across the entire viewport.
+* Prefer transforms and opacity for motion.
+* Ensure gradient layers do not cause horizontal overflow.
+* Use IntersectionObserver or equivalent techniques for scroll-related state where appropriate.
+* Avoid creating an animation loop that continues when no movement is needed.
+* Stop or reduce unnecessary effects when the page is hidden or motion is reduced.
+* Test performance on mid-range mobile devices.
+
+Do not sacrifice shopping usability to achieve visual effects.
+
+12. Accessibility requirements
+
+Target WCAG 2.2 AA.
+
+Implement:
+
+* Semantic HTML.
+* Logical heading hierarchy.
+* Keyboard-accessible navigation and controls.
+* Visible focus indicators.
+* Accessible names for icon buttons.
+* Sufficient text contrast over every background state.
+* Proper labels and selected states for colour and size controls.
+* Correct focus handling for drawers and dialogs.
+* Escape-key handling where appropriate.
+* Reduced-motion support.
+* Appropriate alternative text for informative images.
+* Decorative gradients hidden from assistive technology.
+* Touch-friendly control sizes.
+* No hover-only essential functionality.
+* No colour-only communication of availability or selection.
+
+Do not let animated gradients reduce text contrast. Text and controls must remain readable regardless of pointer position or gradient state.
+
+13. SEO, analytics, and operational readiness
+
+Implement where supported by the existing project:
+
+* Page titles and descriptions.
+* Canonical URLs.
+* Product and collection metadata.
+* Product structured data from accurate product data.
+* Sitemap and robots configuration.
+* Appropriate social sharing metadata.
+* Analytics events for product views, variant selections, add-to-cart, cart updates, checkout initiation, and completed purchases.
+
+Avoid duplicate analytics events and never fabricate purchase events.
+
+Respect applicable consent and privacy requirements.
+
+Document environment variables using a safe example file such as .env.example, without inserting real secrets.
+
+14. Testing and validation
+
+Do not consider the project finished merely because the homepage renders.
+
+Run the available checks:
+
+* Type checking.
+* Linting.
+* Production build.
+* Component or unit tests where available.
+* End-to-end shopping tests.
+* Responsive layout tests.
+* Keyboard navigation checks.
+* Reduced-motion checks.
+* Browser console checks.
+* Network and asset-loading checks.
+
+Test at representative viewport widths, including:
+
+* 375 px mobile.
+* 390 px mobile.
+* 768 px tablet.
+* 1024 px small desktop.
+* 1440 px desktop.
+
+These are test points, not the only supported screen widths.
+
+Verify:
+
+* No horizontal overflow.
+* No abrupt gradient seams.
+* No broken images.
+* No overlapping text.
+* No inaccessible controls.
+* No dead navigation links.
+* No fake cart success messages.
+* No incorrect price or variant handling.
+* No layout shifts caused by images or transitions.
+* No animation blocking navigation or checkout.
+
+If browser automation or screenshot tooling is available, inspect the actual rendered pages at mobile and desktop sizes and fix visual defects before finishing.
+
+15. Implementation workflow
+
+Follow this order.
+
+Phase 1 — Audit
+
+Inspect the repository, dependencies, existing business logic, brand assets, and supplied prototype.
+
+Phase 2 — Foundation
+
+Create or refine design tokens, typography, responsive layout primitives, and the reusable LivingGradient component.
+
+Phase 3 — Homepage
+
+Implement the navigation, hero, shop-by-mood section, fit story, colour story, featured collection, brand story, and footer.
+
+Phase 4 — Motion
+
+Add pointer-responsive gradients, organic section blending, restrained reveal animations, product image transitions, and responsive interaction states.
+
+Phase 5 — Commerce
+
+Connect real product data, variants, stock, cart, and checkout using the existing commerce integration.
+
+Phase 6 — Quality
+
+Test desktop, tablet, mobile, reduced motion, accessibility, performance, and complete shopping journeys.
+
+Phase 7 — Handover
+
+Provide a concise summary of the implementation, changed files, design decisions, commands to run the project, environment configuration requirements, remaining dependencies, and test results.
+
+Do not claim that a test passed unless you actually ran it.
+
+16. Definition of done
+
+The implementation is complete only when:
+
+1. The homepage feels distinctly like Mounve.
+2. The original approved logo remains unchanged.
+3. The desktop gradient responds softly to pointer movement.
+4. Mobile uses ambient and scroll-responsive gradients without fake cursor behaviour.
+5. Section backgrounds blend naturally without obvious horizontal seams.
+6. The design is responsive across desktop, tablet, and mobile.
+7. The mobile homepage includes a swipeable featured-product carousel.
+8. Product and colour interactions work with real data where configured.
+9. The cart and checkout use the actual commerce integration.
+10. Accessibility and reduced-motion behaviour are implemented.
+11. Performance has been measured and obvious bottlenecks addressed.
+12. The build and available automated tests pass.
+13. Missing production assets or credentials are documented honestly.
+14. The finished site is maintainable and ready for further product and brand development.
+
+Final creative instruction
+
+Do not make Mounve look like a generic template with pastel colours added.
+
+Do not overfill the homepage.
+
+Do not use gradients merely as decoration.
+
+Do not animate everything.
+
+Create a calm, premium fashion experience in which the background feels alive, imagery tells the story, products are easy to discover, and every interaction responds naturally.
+
+The gradient is the signature. The fit is the product. The shopping experience is the reason customers return.
+
+Build Mounve as one continuous, responsive editorial canvas with a genuinely functional store underneath. Start by inspecting the project, then implement it end to end.
