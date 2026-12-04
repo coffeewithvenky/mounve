@@ -1,5 +1,5 @@
 /**
- * Provider-neutral commerce contracts. Every adapter (Shopify, demo) maps its
+ * Provider-neutral commerce contracts. Every adapter maps its
  * data into these shapes so UI components never depend on a specific backend.
  */
 
@@ -90,7 +90,7 @@ export type Cart = {
   checkoutUrl: string | null;
 };
 
-export type CommerceMode = "shopify" | "demo";
+export type CommerceMode = "savenkey" | "demo";
 
 export interface CommerceProvider {
   mode: CommerceMode;

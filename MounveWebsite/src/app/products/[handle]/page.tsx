@@ -87,7 +87,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </ol>
       </nav>
 
-      <ProductView product={product} requested={requested}>
+      <ProductView product={product} requested={requested} canAddToBag={commerce.mode === "demo"}>
         <div className="accordion">
           <details open>
             <summary>Description</summary>

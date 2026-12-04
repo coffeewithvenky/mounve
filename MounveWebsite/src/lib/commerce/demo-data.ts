@@ -2,7 +2,7 @@
  * DEMO CATALOGUE — NOT REAL PRODUCT DATA.
  *
  * One product, MOVE, with three options (Neck type, Colour, Size). Prices,
- * stock levels and images are placeholders used only when Shopify is not configured, so the storefront can
+ * stock levels and images are placeholders used only when the Savenkey catalog is not configured, so the storefront can
  * be developed and tested end to end. Images are temporary crops of the concept
  * board (scripts/extract-concept-images.mjs) and are keyed by colour, so the
  * same colour shows the same placeholder across products.

@@ -50,8 +50,9 @@ export async function addToCart(variantId: string, quantity: number): Promise<Ca
   if (typeof variantId !== "string" || !validQuantity(quantity, 1)) {
     return { ok: false, cart: null, error: "Please choose a valid size and quantity." };
   }
-  const cart = await ensureCart();
+  let cart: Cart | null = null;
   try {
+    cart = await ensureCart();
     return { ok: true, cart: await persist(await commerce.addToCart(cart.id, [{ variantId, quantity }])) };
   } catch (err) {
     return failure(err, cart);

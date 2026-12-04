@@ -1,6 +1,6 @@
 # Mounve storefront
 
-Next.js 16 (App Router) + TypeScript storefront for Mounve. The "Living Gradient" canvas sits behind an editorial homepage, and real product, variant, cart and checkout flows run underneath.
+Next.js 16 (App Router) + TypeScript storefront for Mounve. The "Living Gradient" canvas sits behind an editorial homepage, with product and variant browsing plus a demo shopping bag.
 
 ## Run it
 
@@ -23,10 +23,10 @@ E2E needs a browser. Run `npx playwright install chromium`, or use an installed 
 
 The `src/lib/commerce/` package defines a provider-neutral interface (`types.ts`) with two adapters:
 
-- **Shopify** (`shopify.ts`): active when `SHOPIFY_STORE_DOMAIN` and `SHOPIFY_STOREFRONT_ACCESS_TOKEN` are set. It reads products and collections through the Storefront API, uses Shopify carts, and checks out via Shopify's hosted `checkoutUrl`. Optional `mounve.fabric|care|fit` product metafields fill the PDP details. The range is one product, `move` (MOVE), with options **Neck type** (V-Neck, Round Neck), **Colour** and **Size**; the only collection used is `all`.
-- **Demo** (`demo.ts`, `demo-data.ts`): used when Shopify isn't configured. **The products, prices (INR) and stock are placeholders.** Checkout is disabled and says so, and the footer shows a "Preview" notice.
+- **Savenkey catalog preview** (`savenkey.ts`): set `MOUNVE_API_ORIGIN` to a dedicated Mounve API instance backed by its own database. Configure one backend product slug per neckline. The storefront combines the two products into MOVE with **Neck type**, **Colour**, and **Size**. It reads prices and availability from the API and uses imported Mounve product photos. Shopping bag and checkout are unavailable in this mode while authentication and orders are integrated.
+- **Demo** (`demo.ts`, `demo-data.ts`): with no API origin, the app uses placeholder products, INR prices, stock, and a demo bag. Checkout remains disabled.
 
-The cart lives server-side through server actions (`src/lib/cart/actions.ts`) and an httpOnly cookie. Prices and stock are always re-validated on the server.
+See the [Savenkey integration notes](../docs/architecture/SAVENKEY-INTEGRATION.md) for backend setup, validation and the Salesforce integration boundary.
 
 Copy `.env.example` to `.env.local` for all configuration. No secrets reach the browser.
 
