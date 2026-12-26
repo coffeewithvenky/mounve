@@ -162,12 +162,20 @@ test("waits for a slow payment and updates by itself once Razorpay confirms it",
 });
 
 test("never sends the bag's secret or the API key to the browser", async ({ page, context }) => {
-  // Only finished requests: the body of one cut off by navigation never arrives.
-  const bodies: Promise<{ action: boolean; text: string }>[] = [];
+  await standInRazorpay(page);
+  // Capture server actions before navigation can discard their response bodies.
+  const actions: string[] = [];
+  await page.route(/^http:\/\/localhost:\d+\//, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const response = await route.fetch();
+    actions.push(await response.text());
+    await route.fulfill({ response });
+  });
+  const bodies: Promise<string>[] = [];
   page.on("requestfinished", (request) => {
-    if (!request.url().startsWith("http://localhost") || request.url().includes("/_next/image")) return;
-    const read = async () => ({ action: request.method() === "POST", text: await (await request.response())!.text() });
-    bodies.push(read().catch(() => ({ action: false, text: "" })));
+    if (request.method() === "POST" || !request.url().startsWith("http://localhost") || request.url().includes("/_next/image")) return;
+    const read = async () => (await request.response())!.text();
+    bodies.push(read().catch(() => ""));
   });
   const settle = () => Promise.all(bodies);
   await addToBag(page, "Black", "S");
@@ -181,8 +189,8 @@ test("never sends the bag's secret or the API key to the browser", async ({ page
   expect(cookie.httpOnly).toBe(true);
   const read = await settle();
   // Reading the bag, adding to it and pricing it were all seen.
-  expect(read.filter((r) => r.action && r.text).length).toBeGreaterThanOrEqual(4);
-  const all = read.map((r) => r.text).join("\n");
+  expect(actions.filter(Boolean).length).toBeGreaterThanOrEqual(4);
+  const all = [...actions, ...read].join("\n");
   expect(all).not.toContain(cookie.value);
   expect(all).not.toContain("e2e-storefront-key");
 });

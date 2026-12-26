@@ -113,7 +113,8 @@ test.describe("shopping journey", () => {
 
   test("colour change updates the gallery and the shareable URL", async ({ page }) => {
     await page.goto(BASE + "/products/move");
-    await page.getByRole("radio", { name: "Beige" }).check({ force: true });
+    await expect(page).toHaveURL(/colour=Black/);
+    await page.locator("label.swatch").filter({ has: page.getByRole("radio", { name: "Beige" }) }).click();
     await expect(page).toHaveURL(/colour=Beige/);
     await expect(page.locator(".gallery__main img")).toHaveAttribute("alt", /in Beige/);
   });
