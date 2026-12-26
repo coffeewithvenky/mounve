@@ -30,7 +30,7 @@ To run the shop against a local backend, start the backend, then put this in `.e
 
 ```
 MOUNVE_API_ORIGIN=http://127.0.0.1:4000
-STOREFRONT_API_KEY=dev-only-storefront-key
+STOREFRONT_API_KEY=<copy the value from MounveBackend/.env>
 ```
 
 Paying needs Razorpay test keys in the backend's `.env`. The shop's proxy must append the shopper's address to `X-Forwarded-For` (Caddy does); the API limits checkout attempts by it.

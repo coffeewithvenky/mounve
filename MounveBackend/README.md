@@ -9,6 +9,8 @@ Needs Node.js 22 or newer (production uses 24) and Docker.
 ```bash
 npm ci
 cp .env.example .env
+# Fill in the four secret fields in .env before starting the API.
+# Run openssl rand -hex 32 separately for each value.
 docker compose up -d        # PostgreSQL on 5442, Redis on 6389
 npm run db:generate
 npm run db:deploy
