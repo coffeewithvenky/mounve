@@ -1,8 +1,8 @@
 /**
  * Consent-aware analytics. Events are pushed to window.dataLayer (GTM-style)
  * only when NEXT_PUBLIC_ANALYTICS_ENABLED=true AND consent has been granted via
- * window.mounveConsent.grant(). Purchases are NOT tracked here — completed
- * orders happen in the provider's hosted checkout and must be reported there.
+ * window.mounveConsent.grant(). Purchases are NOT tracked here: only the
+ * API knows that a payment was really captured.
  */
 
 export type AnalyticsEvent =

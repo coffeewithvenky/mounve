@@ -966,3 +966,32 @@ p .textlink, li .textlink { display: inline; min-height: 0; font-size: inherit; 
   html.has-tape::-webkit-scrollbar { display: none; }
 }
 @media print { .scrolltape { display: none; } }
+
+/* =========================================================================
+   Checkout and order pages
+   ========================================================================= */
+.checkout { display: grid; gap: var(--space-7); border: 0; margin: 0; padding: 0; min-width: 0; }
+.checkout section { display: grid; gap: var(--space-4); }
+.checkout h2, .order__heading { font-size: var(--fs-lg); }
+.checkout .input { width: 100%; border-radius: var(--radius-m); font-size: 1rem; /* 16px stops phones zooming in */ }
+.checkout select.input { padding-inline: 12px; }
+.checkout .input[aria-invalid="true"] { border-color: var(--c-danger); }
+.checkout__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.checkout__option {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-4);
+  min-height: 64px; padding: var(--space-3) var(--space-4); cursor: pointer;
+  border: 1px solid var(--c-line-strong); border-radius: var(--radius-m); background: var(--c-glass);
+}
+.checkout__option:has(input:checked) { border-color: var(--c-espresso); box-shadow: inset 0 0 0 1px var(--c-espresso); }
+.checkout__option input { width: 18px; height: 18px; margin: 0; accent-color: var(--c-espresso); }
+.checkout__option > span:nth-child(2) { display: grid; }
+.checkout__summary { display: grid; gap: var(--space-4); }
+.checkout__summary > .textlink { justify-self: start; }
+.checkout__lines { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+.checkout__lines li { display: flex; gap: var(--space-4); align-items: flex-start; }
+.checkout__lines img { flex: none; width: 56px; height: auto; border-radius: var(--radius-s); }
+.checkout__lines li > span:first-of-type { display: grid; flex: 1; }
+.cart-page section > .checkout__lines { margin-block: var(--space-5); }
+.order__lede { max-width: 60ch; }
+.order__address { display: grid; font-style: normal; margin-block: var(--space-4); }
+@media (min-width: 900px) { .checkout__summary { position: sticky; top: calc(var(--header-h) + 24px); } }

@@ -1,12 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { Cart } from "@/lib/commerce/types";
+import type { Bag } from "@/lib/commerce/types";
 import { addToCart, getCart, updateLine, type CartResult } from "@/lib/cart/actions";
 import { track, type AnalyticsItem } from "@/lib/analytics";
 
 type CartContextValue = {
-  cart: Cart | null;
+  cart: Bag | null;
   /** True until the first server read of the cart completes. */
   loading: boolean;
   error: string | null;
@@ -16,6 +16,8 @@ type CartContextValue = {
   close(): void;
   add(variantId: string, quantity: number, item: AnalyticsItem): Promise<CartResult>;
   update(lineId: string, quantity: number): Promise<void>;
+  /** Reads the bag again, e.g. after an order has emptied it. */
+  refresh(): Promise<void>;
   announce(message: string): void;
 };
 
@@ -28,7 +30,7 @@ export function useCart() {
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cart, setCart] = useState<Cart | null>(null);
+  const [cart, setCart] = useState<Bag | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingLines, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -45,6 +47,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      setCart(await getCart());
+      setError(null);
+    } catch {
+      setError("We couldn't load your bag.");
+    }
   }, []);
 
   const announce = useCallback((text: string) => {
@@ -104,9 +115,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       close: () => setOpen(false),
       add,
       update,
+      refresh,
       announce,
     }),
-    [cart, loading, error, pendingLines, isOpen, add, update, announce],
+    [cart, loading, error, pendingLines, isOpen, add, update, refresh, announce],
   );
 
   return (

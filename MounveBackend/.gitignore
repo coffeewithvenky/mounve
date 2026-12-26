@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+*.tsbuildinfo
+apps/api/uploads/
+coverage/
+*.log
+*.pem
+*.key
+.next/
+next-env.d.ts
+test-results/
+playwright-report/

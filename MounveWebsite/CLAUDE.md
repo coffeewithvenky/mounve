@@ -9,14 +9,14 @@ Mounve is a women's fitted-tee e-commerce storefront (one product, MOVE, with op
 - `npm run dev` / `npm run build` / `npm start`
 - `npm run typecheck`, `npm run lint` (ESLint flat config; `next lint` no longer exists in Next 16)
 - `npm test` runs the Vitest unit tests (`src/**/*.test.ts`). Single file: `npx vitest run src/lib/variants.test.ts`
-- `npm run test:e2e` runs Playwright (`e2e/`). Build first; the config starts `next start` on port 3100. Single test: `npx playwright test -g "<name>"`.
-  - On this machine, corporate Browser Security Plus blocks Playwright-launched Chrome. Use `E2E_CHANNEL=msedge`. Edge's enterprise security still kills the browser in tests that open `<dialog>` modals, so treat "Target page… has been closed" there as environmental and verify those flows manually.
+- `npm run test:e2e` builds and runs Playwright (`e2e/`) on sample products, port 3100. `npm run test:e2e:shop` (`e2e-shop/`) buys from the real API. Single test: `npx playwright test -g "<name>"`.
+  - On this machine, corporate Browser Security Plus blocks Playwright-launched Chrome. Use `E2E_CHANNEL=msedge`. If Edge's enterprise security kills the browser in tests that open `<dialog>` modals, treat "Target page… has been closed" there as environmental and verify those flows manually.
 - `npm run photos` imports real photography from `Ref/photos/`. Slot specs (size, minimum, art direction) are in `scripts/photo-slots.mjs`. It smart-crops to the exact aspect, writes WebP to `public/images/campaign/` and records them in `src/content/photo-manifest.json`. `src/content/images.ts` `photo(slot)` prefers imported photos and falls back to concept placeholders. Keep its FALLBACK map in sync with the slots.
 - `npm run images:concept` (`node scripts/extract-concept-images.mjs`) regenerates the placeholder images (crops of `Ref/Placeholders.jpeg`) in `public/images/placeholders/` and the `src/content/concept-images.json` manifest, and copies `Ref/Logo.jpeg` unchanged to `public/brand/`.
 
 ## Architecture
 
-- **Commerce boundary:** `src/lib/commerce/index.ts` exports `commerce`. It is the Shopify adapter when `SHOPIFY_*` env vars are set, otherwise the demo adapter. UI code only uses the types in `types.ts`, and both adapters are `server-only`. The Shopify adapter normalises "Color" to "Colour".
+- **Commerce boundary:** `src/lib/commerce/index.ts` exports `commerce`: the shop adapter (`mounve.ts`) when `MOUNVE_API_ORIGIN` is set, otherwise the demo adapter. UI code only uses the types in `types.ts`, and both adapters are `server-only`. The root `CLAUDE.md` compares the two.
 - **Demo cart:** the cart id *is* the base64url-encoded line list (`demo.<...>`). Prices and stock are always re-derived from the catalogue, and `checkoutUrl` is null, which makes the UI disable checkout honestly.
 - **Cart flow:** client `CartProvider` (context) → server actions in `src/lib/cart/actions.ts` → `commerce`. The cart id lives in the httpOnly cookie `mounve_cart`. The cart is fetched on mount, so pages stay static/ISR.
 - **Variant logic** lives in pure functions in `src/lib/variants.ts` (`applyChoice`, `purchaseState`, …) and is unit-tested. Changing colour clears a size that isn't in stock in the new colour. Choosing a size never clears the colour; a sold-out pick resolves to `unavailable`.

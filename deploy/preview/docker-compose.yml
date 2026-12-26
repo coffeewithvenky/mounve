@@ -1,0 +1,20 @@
+# Temporary storefront preview at https://mounve.com/store, on a VPS shared with another live site.
+# The project name, port and memory limit keep it separate. Host ports 3000 and 4000 are already taken there.
+name: mounve-preview
+
+services:
+  storefront:
+    build:
+      context: ../../MounveWebsite
+      args:
+        MOUNVE_DEMO: "true" # sample products; there is no API here yet
+        NEXT_PUBLIC_SITE_URL: https://mounve.com
+        NEXT_PUBLIC_BASE_PATH: /store
+        NEXT_PUBLIC_NOINDEX: "true"
+        NEXT_PUBLIC_ANNOUNCEMENT: Preview site. Orders are not open yet.
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      MOUNVE_DEMO: "true"
+    ports:
+      - "127.0.0.1:3100:3000"

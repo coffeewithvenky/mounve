@@ -64,7 +64,7 @@ export function CartDrawer() {
         </div>
         {cart && lines.length > 0 && (
           <div className="drawer__foot">
-            <CartSummary cart={cart} />
+            <CartSummary cart={cart} onNavigate={close} />
             <p style={{ textAlign: "center", marginTop: 8 }}>
               <Link href="/cart" className="textlink" onClick={close}>
                 View bag

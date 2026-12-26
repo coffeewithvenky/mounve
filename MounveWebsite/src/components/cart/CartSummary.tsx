@@ -1,18 +1,22 @@
 "use client";
 
-import type { Cart } from "@/lib/commerce/types";
+import Link from "next/link";
+import type { Bag } from "@/lib/commerce/types";
 import { formatMoney, toMinor } from "@/lib/money";
 import { track } from "@/lib/analytics";
 
-/** Subtotal + checkout. Checkout is the provider's hosted flow; when unconfigured it is honestly disabled. */
-export function CartSummary({ cart }: { cart: Cart }) {
-  const onCheckout = () =>
+/** Subtotal and the way to checkout. Without a real shop behind it, checkout is honestly disabled. */
+export function CartSummary({ cart, onNavigate }: { cart: Bag; onNavigate?: () => void }) {
+  const blocked = cart.lines.some((line) => !line.available);
+  const onCheckout = () => {
     track({
       name: "begin_checkout",
       value: toMinor(cart.subtotal.amount) / 100,
       currency: cart.subtotal.currencyCode,
       itemCount: cart.totalQuantity,
     });
+    onNavigate?.();
+  };
 
   return (
     <div className="summary">
@@ -20,19 +24,24 @@ export function CartSummary({ cart }: { cart: Cart }) {
         <span>Subtotal</span>
         <span>{formatMoney(cart.subtotal)}</span>
       </div>
-      <p className="small muted">Shipping and taxes are calculated at checkout.</p>
+      <p className="small muted">Prices include GST. Delivery is added at checkout.</p>
       {cart.checkoutUrl ? (
-        <a className="btn btn--block" href={cart.checkoutUrl} onClick={onCheckout}>
-          Checkout
-        </a>
+        blocked ? (
+          <button type="button" className="btn btn--block" disabled>
+            Checkout
+          </button>
+        ) : (
+          <Link className="btn btn--block" href={cart.checkoutUrl} onClick={onCheckout}>
+            Checkout
+          </Link>
+        )
       ) : (
         <>
           <button type="button" className="btn btn--block" disabled aria-describedby="checkout-unavailable">
             Checkout
           </button>
           <p id="checkout-unavailable" className="small muted">
-            Checkout isn&apos;t connected in this preview. Orders can&apos;t be placed until the store&apos;s commerce
-            provider is configured.
+            This is a preview with sample products, so orders can&apos;t be placed yet.
           </p>
         </>
       )}

@@ -3,6 +3,7 @@ import { getImageProps } from "next/image";
 import { Icon } from "@/components/Icon";
 import { Silk } from "@/components/Silk";
 import { campaign } from "@/content/campaign";
+import { withBasePath } from "@/lib/base-path";
 
 /**
  * 01 Hero. Full-bleed editorial photo (landscape from 768px, portrait on phones)
@@ -13,8 +14,8 @@ export function HeroCampaign() {
   const common = { alt: hero.image.alt, quality: 85, priority: true } as const;
   const {
     props: { srcSet: desktopSet },
-  } = getImageProps({ ...hero.image, ...common, sizes: "68vw" });
-  const { props: mobile } = getImageProps({ ...hero.portrait, ...common, sizes: "100vw" });
+  } = getImageProps({ ...hero.image, src: withBasePath(hero.image.src), ...common, sizes: "68vw" });
+  const { props: mobile } = getImageProps({ ...hero.portrait, src: withBasePath(hero.portrait.src), ...common, sizes: "100vw" });
 
   return (
     <section className="section hero" data-tone="blush" aria-labelledby="hero-title">

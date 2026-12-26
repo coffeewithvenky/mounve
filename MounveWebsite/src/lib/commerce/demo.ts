@@ -57,6 +57,7 @@ function hydrate(stored: StoredLine[]): Cart {
     lines.push({
       id: variant.id,
       quantity,
+      available: true,
       merchandise: {
         variantId: variant.id,
         variantTitle: variant.title,

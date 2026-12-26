@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { commerce } from "@/lib/commerce";
 import { toCardData } from "@/lib/product-card";
 import { ProductCard } from "@/components/product/ProductCard";
+import { withBasePath } from "@/lib/base-path";
 
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
 
@@ -14,7 +15,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <div className="container" style={{ paddingBottom: "var(--space-8)" }}>
       <header className="page-head">
         <h1>Search</h1>
-        <form role="search" action="/search" className="newsletter__row" style={{ maxWidth: 560 }}>
+        <form role="search" action={withBasePath("/search")} className="newsletter__row" style={{ maxWidth: 560 }}>
           <label htmlFor="search-q" className="visually-hidden">
             Search products
           </label>

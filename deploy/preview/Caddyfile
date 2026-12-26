@@ -1,0 +1,15 @@
+# Replaces only the existing mounve.com block in /etc/caddy/Caddyfile.
+mounve.com, www.mounve.com {
+	encode gzip zstd
+
+	@store path /store /store/*
+	handle @store {
+		reverse_proxy 127.0.0.1:3100
+	}
+
+	# Coming-soon page, unchanged.
+	handle {
+		root * /var/www/mounve.com
+		file_server
+	}
+}

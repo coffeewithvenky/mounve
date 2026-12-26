@@ -1,0 +1,8 @@
+node_modules
+.next
+.env*
+Ref
+e2e
+e2e-shop
+test-results
+playwright-report

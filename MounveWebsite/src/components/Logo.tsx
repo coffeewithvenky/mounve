@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { site } from "@/lib/site";
+import { withBasePath } from "@/lib/base-path";
 
 /**
  * The ORIGINAL approved Mounve logo. Displayed from public/brand/mounve-logo.png, the
@@ -10,11 +11,12 @@ import { site } from "@/lib/site";
  */
 export function Logo({ priority = false, size = "header" }: { priority?: boolean; size?: "header" | "footer" }) {
   if (site.logo) {
+    const src = withBasePath(site.logo.src);
     return (
-      <span className={`logo logo--${size}`} style={{ ["--logo-src" as string]: `url("${site.logo.src}")` }}>
+      <span className={`logo logo--${size}`} style={{ ["--logo-src" as string]: `url("${src}")` }}>
         <Image
           className={`logo-img logo-img--${size}`}
-          src={site.logo.src}
+          src={src}
           alt="Mounve"
           width={site.logo.width}
           height={site.logo.height}

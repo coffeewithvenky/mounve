@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { commerce } from "@/lib/commerce";
 import { toCardData } from "@/lib/product-card";
 import { siteUrl } from "@/lib/site";
+import { withBasePath } from "@/lib/base-path";
 import { ProductView } from "@/components/product/ProductView";
 import { ProductCard } from "@/components/product/ProductCard";
 
@@ -54,7 +55,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       "@type": "Product",
       sku: v.id,
       name: `${product.title} — ${v.title}`,
-      image: v.image ? new URL(v.image.url, siteUrl).toString() : undefined,
+      image: v.image ? new URL(withBasePath(v.image.url), siteUrl).toString() : undefined,
       color: v.selectedOptions.find((o) => o.name === "Colour")?.value,
       size: v.selectedOptions.find((o) => o.name === "Size")?.value,
       additionalProperty: v.selectedOptions
@@ -87,7 +88,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </ol>
       </nav>
 
-      <ProductView product={product} requested={requested} canAddToBag={commerce.mode === "demo"}>
+      <ProductView product={product} requested={requested}>
         <div className="accordion">
           <details open>
             <summary>Description</summary>

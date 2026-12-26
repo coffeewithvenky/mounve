@@ -67,6 +67,8 @@ export type Collection = {
 export type CartLine = {
   id: string;
   quantity: number;
+  /** False when it has sold out, or there is less left than this quantity. */
+  available: boolean;
   merchandise: {
     variantId: string;
     variantTitle: string;
@@ -86,11 +88,14 @@ export type Cart = {
   lines: CartLine[];
   totalQuantity: number;
   subtotal: Money;
-  /** Null when checkout is not configured (demo mode). */
+  /** The checkout page, or null when there is no checkout (demo mode). */
   checkoutUrl: string | null;
 };
 
-export type CommerceMode = "savenkey" | "demo";
+/** What the browser gets. The cart's id is a secret that stays in the httpOnly cookie. */
+export type Bag = Omit<Cart, "id">;
+
+export type CommerceMode = "mounve" | "demo";
 
 export interface CommerceProvider {
   mode: CommerceMode;

@@ -26,12 +26,10 @@ import { SizeGuideButton } from "./SizeGuide";
 export function ProductView({
   product,
   requested,
-  canAddToBag,
   children,
 }: {
   product: Product;
   requested: Selection;
-  canAddToBag: boolean;
   /** Server-rendered details (description, accordions) placed under the form. */
   children?: React.ReactNode;
 }) {
@@ -89,7 +87,6 @@ export function ProductView({
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canAddToBag) return;
     if (state.kind === "incomplete") {
       setStatus({ kind: "error", text: `Please choose a ${state.missing.join(" and ").toLowerCase()}.` });
       return;
@@ -200,35 +197,33 @@ export function ProductView({
 
           <Availability state={state} />
 
-          {canAddToBag ? (
-            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <div className="qty" role="group" aria-label="Quantity">
-                <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label="Decrease quantity">
-                  <Icon name="minus" size={16} />
-                </button>
-                <output aria-live="polite" aria-label="Quantity">
-                  {quantity}
-                </output>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                  disabled={quantity >= maxQty || state.kind !== "available"}
-                  aria-label="Increase quantity"
-                >
-                  <Icon name="plus" size={16} />
-                </button>
-              </div>
+          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <div className="qty" role="group" aria-label="Quantity">
+              <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} disabled={quantity <= 1} aria-label="Decrease quantity">
+                <Icon name="minus" size={16} />
+              </button>
+              <output aria-live="polite" aria-label="Quantity">
+                {quantity}
+              </output>
               <button
-                type="submit"
-                className="btn"
-                style={{ flex: "1 1 200px" }}
-                disabled={submitting || state.kind === "unavailable"}
-                aria-describedby="add-status"
+                type="button"
+                onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                disabled={quantity >= maxQty || state.kind !== "available"}
+                aria-label="Increase quantity"
               >
-                {buttonLabel}
+                <Icon name="plus" size={16} />
               </button>
             </div>
-          ) : <p className="small muted">Catalog preview. Shopping bag and checkout are unavailable.</p>}
+            <button
+              type="submit"
+              className="btn"
+              style={{ flex: "1 1 200px" }}
+              disabled={submitting || state.kind === "unavailable"}
+              aria-describedby="add-status"
+            >
+              {buttonLabel}
+            </button>
+          </div>
           <p id="add-status" className={`status${status?.kind === "error" ? " status--error" : ""}`} role="status">
             {status?.text}
           </p>

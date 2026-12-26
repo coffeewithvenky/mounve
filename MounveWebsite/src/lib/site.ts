@@ -1,6 +1,9 @@
 /** Site-wide configuration sourced from environment variables (see .env.example). */
 
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+import { basePath } from "./base-path";
+
+/** Public URL of the storefront, including the base path. NEXT_PUBLIC_SITE_URL is the origin only. */
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "") + basePath;
 
 export const site = {
   name: "Mounve",

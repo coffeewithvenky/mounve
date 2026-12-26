@@ -1,13 +1,13 @@
 # Mounve storefront
 
-Next.js 16 (App Router) + TypeScript storefront for Mounve. The "Living Gradient" canvas sits behind an editorial homepage, with product and variant browsing plus a demo shopping bag.
+Next.js 16 (App Router) + TypeScript storefront for Mounve: an editorial homepage over the "Living Gradient" canvas, product browsing, bag, checkout and order pages.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm run build && npm start
+npm run build && npm start   # needs MOUNVE_API_ORIGIN, or MOUNVE_DEMO=true
 ```
 
 | Check | Command |
@@ -15,18 +15,25 @@ npm run build && npm start
 | Typecheck | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Unit tests | `npm test` (single file: `npx vitest run src/lib/variants.test.ts`) |
-| E2E | `npm run build && npm run test:e2e` (single test: `npx playwright test -g "shopping journey"`). See note below |
+| E2E | `npm run test:e2e` on sample products, `npm run test:e2e:shop` for a full purchase from the real API (single test: `npx playwright test -g "shopping journey"`). See note below |
 
 E2E needs a browser. Run `npx playwright install chromium`, or use an installed one with `E2E_CHANNEL=msedge` / `E2E_CHANNEL=chrome`. On managed company machines, endpoint browser security may block or kill automated browsers. Run E2E in CI instead.
 
 ## Commerce
 
-The `src/lib/commerce/` package defines a provider-neutral interface (`types.ts`) with two adapters:
+`src/lib/commerce/` defines one interface (`types.ts`) with two adapters:
 
-- **Savenkey catalog preview** (`savenkey.ts`): set `MOUNVE_API_ORIGIN` to a dedicated Mounve API instance backed by its own database. Configure one backend product slug per neckline. The storefront combines the two products into MOVE with **Neck type**, **Colour**, and **Size**. It reads prices and availability from the API and uses imported Mounve product photos. Shopping bag and checkout are unavailable in this mode while authentication and orders are integrated.
-- **Demo** (`demo.ts`, `demo-data.ts`): with no API origin, the app uses placeholder products, INR prices, stock, and a demo bag. Checkout remains disabled.
+- **Shop** (`mounve.ts`): used when `MOUNVE_API_ORIGIN` is set. Products, prices, stock, bag, checkout and orders come from [the Mounve backend](../MounveBackend/README.md). It has one product per neckline, which the storefront combines into MOVE.
+- **Demo** (`demo.ts`, `demo-data.ts`): sample products, prices and stock, with checkout disabled. A production build refuses to use it unless `MOUNVE_DEMO=true`.
 
-See the [Savenkey integration notes](../docs/architecture/SAVENKEY-INTEGRATION.md) for backend setup, validation and the Salesforce integration boundary.
+To run the shop against a local backend, start the backend, then put this in `.env.local`:
+
+```
+MOUNVE_API_ORIGIN=http://127.0.0.1:4000
+STOREFRONT_API_KEY=dev-only-storefront-key
+```
+
+Paying needs Razorpay test keys in the backend's `.env`. The shop's proxy must append the shopper's address to `X-Forwarded-For` (Caddy does); the API limits checkout attempts by it.
 
 Copy `.env.example` to `.env.local` for all configuration. No secrets reach the browser.
 
@@ -53,4 +60,4 @@ Soft washes and silk waves blend the sections. The fit points, "Soft. Breathable
 
 ## Analytics
 
-`src/lib/analytics.ts` pushes `view_item`, `select_variant`, `add_to_cart`, `update_cart` and `begin_checkout` to `window.dataLayer`. It only does this when enabled and after `window.mounveConsent.grant()` has been called. Purchases are not tracked client-side; report them from the hosted checkout.
+`src/lib/analytics.ts` pushes `view_item`, `select_variant`, `add_to_cart`, `update_cart` and `begin_checkout` to `window.dataLayer`. It only does this when enabled and after `window.mounveConsent.grant()` has been called. Purchases are not tracked client-side.

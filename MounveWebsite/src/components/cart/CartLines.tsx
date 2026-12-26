@@ -31,6 +31,9 @@ export function CartLines({ lines, onNavigate }: { lines: CartLine[]; onNavigate
                 <span>{formatMoney(line.cost)}</span>
               </div>
               <span className="muted">{options}</span>
+              {!line.available && (
+                <span className="status--error">Sold out in this quantity. Choose fewer, or remove it to check out.</span>
+              )}
               {line.quantity > 1 && <span className="muted">{formatMoney(m.price)} each</span>}
               <div className="cart-line__controls">
                 <div className="qty qty--sm" role="group" aria-label={`Quantity for ${m.productTitle}, ${options}`}>

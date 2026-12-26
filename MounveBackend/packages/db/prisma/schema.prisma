@@ -1,0 +1,319 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String          @id @default(uuid())
+  email          String          @unique
+  name           String
+  passwordHash   String
+  role           UserRole        @default(CUSTOMER)
+  avatar         String?
+  isActive       Boolean         @default(true)
+  lastLoginAt    DateTime?
+  failedLogins   Int             @default(0)
+  lockedUntil    DateTime?
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  auditLogs      AuditLog[]
+  refundsIssued  Refund[]        @relation("RefundIssuedBy")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([email])
+  @@index([role])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  /// Set when a renewal replaced this token, and cleared when the session is ended.
+  rotatedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([token])
+}
+
+model Address {
+  id         String   @id @default(uuid())
+  name       String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  postalCode String
+  country    String   @default("IN")
+  orders     Order[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  image       String?
+  order       Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([slug])
+}
+
+model Product {
+  id             String           @id @default(uuid())
+  name           String
+  slug           String           @unique
+  description    String
+  price          Float
+  compareAtPrice Float?
+  categoryId     String
+  category       Category         @relation(fields: [categoryId], references: [id])
+  images         ProductImage[]
+  variants       ProductVariant[]
+  orderItems     OrderItem[]
+  cartItems      CartItem[]
+  isFeatured     Boolean          @default(false)
+  isActive       Boolean          @default(true)
+  totalSold      Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([isFeatured])
+  @@index([isActive])
+  @@index([price])
+  @@index([createdAt])
+}
+
+model ProductImage {
+  id          String  @id @default(uuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url         String
+  blurDataUrl String?
+  alt         String
+  order       Int     @default(0)
+
+  @@index([productId])
+}
+
+model ProductVariant {
+  id         String      @id @default(uuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size       String
+  color      String
+  colorHex   String
+  sku        String      @unique
+  stock      Int         @default(0)
+  price      Float?
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([productId, size, color])
+  @@index([productId])
+  @@index([sku])
+  @@index([stock])
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  // SHA-256 of the random token in the shopper's cookie. The token itself is never stored.
+  tokenHash String     @unique
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String         @id @default(uuid())
+  cartId    String
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product        @relation(fields: [productId], references: [id])
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([cartId, variantId])
+  @@index([cartId])
+}
+
+model Order {
+  id                   String        @id @default(uuid())
+  orderNumber          String        @unique
+  contactName          String
+  contactEmail         String
+  contactPhone         String
+  // The bag this order came from. Not a foreign key: bags are deleted, orders are kept.
+  cartId               String?
+  // Hash of the lines, prices, address and shipping, so an unchanged retry reuses the order.
+  checkoutFingerprint  String?
+  // Money was received that must go back, e.g. a payment that landed after cancellation.
+  refundNeeded         Boolean       @default(false)
+  // A payment staff must refund in Razorpay because it isn't this order's own payment:
+  // the wrong amount, or a second one. Cleared when they mark it resolved.
+  paymentIssue         String?
+  status               OrderStatus   @default(PENDING)
+  paymentStatus        PaymentStatus @default(PENDING)
+  items                OrderItem[]
+  subtotal             Float
+  shippingCost         Float
+  // GST already included in `total`. Never added on top.
+  tax                  Float
+  total                Float
+  shippingAddressId    String
+  shippingAddress      Address       @relation(fields: [shippingAddressId], references: [id])
+  shippingMethod       String        @default("STANDARD")
+  razorpayOrderId      String?       @unique
+  razorpayPaymentId    String?       @unique
+  idempotencyKey       String?       @unique
+  trackingNumber       String?
+  // Set as soon as Shiprocket creates the order on their side (before AWB
+  // assignment), so a shipment that half-succeeds — order created, AWB
+  // failed — is still traceable to the exact Shiprocket record instead of
+  // living only in a log line that a redeploy wipes. See lib/shiprocket.ts.
+  shiprocketShipmentId String?       @unique
+  notes                String?
+  refunds              Refund[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([cartId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Refund {
+  id               String       @id @default(uuid())
+  orderId          String
+  order            Order        @relation(fields: [orderId], references: [id])
+  razorpayRefundId String?      @unique
+  amount           Float
+  reason           String?
+  status           RefundStatus @default(PENDING)
+  // Order items to put back on sale once Razorpay accepts the refund.
+  restockItemIds   String[]     @default([])
+  issuedById       String
+  issuedBy         User         @relation("RefundIssuedBy", fields: [issuedById], references: [id])
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model OrderItem {
+  id           String         @id @default(uuid())
+  orderId      String
+  order        Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product        @relation(fields: [productId], references: [id])
+  variantId    String
+  variant      ProductVariant @relation(fields: [variantId], references: [id])
+  productName  String
+  productImage String
+  size         String
+  color        String
+  quantity     Int
+  unitPrice    Float
+  total        Float
+  // Set when the units go back into stock, so they can only go back once.
+  restockedAt  DateTime?
+
+  @@index([orderId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  details   Json?
+  ipAddress String
+  userAgent String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+// Generic key/value store for admin-editable business config (tax rate,
+// and future candidates — shipping rates, free-shipping threshold, etc.).
+// A single flexible table rather than one column per setting on purpose:
+// adding a new configurable value later is just a new key written from
+// code, not a schema migration every time. lib/settings.ts is the only
+// thing that reads/writes this table directly; every setting still has a
+// compiled-in default (see packages/shared/src/constants.ts) used when a
+// key has no row yet, or if the DB is unreachable — a settings read must
+// never be able to break checkout.
+model StoreSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
