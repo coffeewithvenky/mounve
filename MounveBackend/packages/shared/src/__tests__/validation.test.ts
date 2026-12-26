@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   loginSchema,
+  passwordSchema,
   addToCartSchema,
   checkoutSchema,
   productQuerySchema,
@@ -109,4 +110,11 @@ describe('productQuerySchema', () => {
     const result = productQuerySchema.safeParse({ limit: '100' });
     expect(result.success).toBe(false);
   });
+});
+
+it('limits new passwords by bcrypt byte length without changing existing logins', () => {
+  const value = 'Ab1!' + 'é'.repeat(34);
+  expect(passwordSchema.safeParse(value).success).toBe(true);
+  expect(passwordSchema.safeParse(value + 'x').success).toBe(false);
+  expect(loginSchema.safeParse({ email: 'user@example.com', password: value + 'x' }).success).toBe(true);
 });

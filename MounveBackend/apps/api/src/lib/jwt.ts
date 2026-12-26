@@ -11,7 +11,7 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_REFRESH_SECRET) {
 const accessSecret = new TextEncoder().encode(process.env.JWT_SECRET || 'dev-secret-change-me');
 const refreshSecret = new TextEncoder().encode(process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-change-me');
 
-export async function signAccessToken(payload: { sub: string; email: string; role: string }): Promise<string> {
+export async function signAccessToken(payload: { sid: string; sub: string; email: string; role: string }): Promise<string> {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -37,7 +37,7 @@ export async function signRefreshToken(payload: { sub: string }): Promise<string
 
 export async function verifyAccessToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, accessSecret);
+    const { payload } = await jwtVerify(token, accessSecret, { algorithms: ['HS256'], requiredClaims: ['sub', 'exp', 'sid'] });
     return payload;
   } catch {
     return null;
@@ -46,7 +46,7 @@ export async function verifyAccessToken(token: string): Promise<JWTPayload | nul
 
 export async function verifyRefreshToken(token: string): Promise<JWTPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, refreshSecret);
+    const { payload } = await jwtVerify(token, refreshSecret, { algorithms: ['HS256'], requiredClaims: ['sub', 'exp', 'jti'] });
     return payload;
   } catch {
     return null;

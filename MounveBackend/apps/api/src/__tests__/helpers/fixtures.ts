@@ -20,7 +20,10 @@ export async function createUser(
       role: overrides.role ?? 'CUSTOMER',
     },
   });
-  const accessToken = await signAccessToken({ sub: user.id, email: user.email, role: user.role });
+  const session = await prisma.refreshToken.create({
+    data: { userId: user.id, token: hashToken(newCartToken()), expiresAt: new Date(Date.now() + 3600000) },
+  });
+  const accessToken = await signAccessToken({ sid: session.id, sub: user.id, email: user.email, role: user.role });
   return { user, accessToken };
 }
 

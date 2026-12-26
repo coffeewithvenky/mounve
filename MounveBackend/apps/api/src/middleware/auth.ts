@@ -25,12 +25,19 @@ export function requireAuth(): MiddlewareHandler {
     const token = authHeader.slice(7);
     const payload = await verifyAccessToken(token);
 
-    if (!payload) {
+    if (!payload?.sub || typeof payload.sub !== 'string' || typeof payload.sid !== 'string') {
       return c.json({ success: false, error: 'Invalid or expired token' }, 401);
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: payload.sub as string },
+      where: {
+        id: payload.sub,
+        // Ordinary cookie rotation keeps open tabs working. Explicit revocation clears rotatedAt.
+        refreshTokens: { some: {
+          id: payload.sid, expiresAt: { gt: new Date() },
+          OR: [{ isRevoked: false }, { rotatedAt: { not: null } }],
+        } },
+      },
       select: { id: true, email: true, name: true, role: true, isActive: true },
     });
 
@@ -45,10 +52,12 @@ export function requireAuth(): MiddlewareHandler {
   };
 }
 
+export const isStaff = (role: string) => role === 'ADMIN' || role === 'SUPER_ADMIN';
+
 export function requireAdmin(): MiddlewareHandler {
   return async (c, next) => {
     const user = c.get('user');
-    if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
+    if (!user || !isStaff(user.role)) {
       return c.json({ success: false, error: 'Admin access required' }, 403);
     }
     await next();

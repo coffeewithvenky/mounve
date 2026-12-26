@@ -1,13 +1,13 @@
 import { Hono, type Context } from 'hono';
 import { compare, hash } from 'bcryptjs';
-import { prisma } from '@mounve/db';
+import { prisma, type Prisma } from '@mounve/db';
 import {
   loginSchema,
   forgotPasswordSchema, resetPasswordSchema,
   changePasswordSchema, updateProfileSchema,
 } from '@mounve/shared';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../lib/jwt';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin, isStaff } from '../middleware/auth';
 import { createAuditLog } from '../lib/audit';
 import { log } from '../lib/logger';
 import { getClientIp } from '../lib/request-ip';
@@ -33,84 +33,68 @@ function issueTokens(
   return { ...extra, accessToken: tokens.accessToken };
 }
 
-authRoutes.post('/login', async (c) => {
-  const body = await c.req.json();
-  const data = loginSchema.parse(body);
+type Tx = Prisma.TransactionClient;
 
-  const user = await prisma.user.findUnique({
-    where: { email: data.email },
-    select: {
-      id: true, email: true, name: true, role: true,
-      passwordHash: true, isActive: true, failedLogins: true, lockedUntil: true,
-    },
-  });
+// All credential changes and session issuance serialize on the same account.
+async function lockUser(tx: Tx, id: string) {
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
+  return tx.user.findUnique({ where: { id } });
+}
 
-  // Constant-time response to prevent timing attacks
-  if (!user) {
-    await compare(data.password, '$2a$12$LJ3m4ys3Lg3Wc18e7BQhxOWSOAYRK5FPmxr.vC2YQ5LJCZaJ.r8Mu');
-    return c.json({ success: false, error: 'That email and password don\'t match an account.' }, 401);
-  }
-
-  if (!user.isActive) {
-    return c.json({ success: false, error: 'That email and password don\'t match an account.' }, 401);
-  }
-
-  // Check account lock
-  if (user.lockedUntil && user.lockedUntil > new Date()) {
-    const minutesLeft = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000);
-    return c.json({
-      success: false,
-      error: `Account locked. Try again in ${minutesLeft} minutes.`,
-    }, 423);
-  }
-
-  const valid = await compare(data.password, user.passwordHash);
-
-  if (!valid) {
-    // A lock that has run out starts the count again.
-    const failedLogins = (user.lockedUntil ? 0 : user.failedLogins) + 1;
-    const updateData: Record<string, unknown> = { failedLogins, lockedUntil: null };
-
-    if (failedLogins >= MAX_FAILED_LOGINS) {
-      updateData.lockedUntil = new Date(Date.now() + LOCK_DURATION_MS);
-      log.warn({ userId: user.id, failedLogins }, 'Account locked due to failed logins');
-    }
-
-    await prisma.user.update({ where: { id: user.id }, data: updateData });
-    return c.json({ success: false, error: 'That email and password don\'t match an account.' }, 401);
-  }
-
-  // Reset failed logins on success
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() },
-  });
-
-  const [accessToken, refreshToken] = await Promise.all([
-    signAccessToken({ sub: user.id, email: user.email, role: user.role }),
-    signRefreshToken({ sub: user.id }),
-  ]);
-
-  await prisma.refreshToken.create({
+async function newSession(tx: Tx, user: { id: string; email: string; role: string }) {
+  const refreshToken = await signRefreshToken({ sub: user.id });
+  const session = await tx.refreshToken.create({
     data: {
       token: crypto.createHash('sha256').update(refreshToken).digest('hex'),
       userId: user.id,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     },
   });
+  const accessToken = await signAccessToken({ sid: session.id, sub: user.id, email: user.email, role: user.role });
+  return { accessToken, refreshToken };
+}
 
-  await createAuditLog({
-    userId: user.id,
-    action: 'LOGIN',
-    entity: 'user',
-    entityId: user.id,
-    ipAddress: getClientIp(c),
-    userAgent: c.req.header('user-agent') || 'unknown',
+function audit(c: Context, userId: string, action: string) {
+  return createAuditLog({
+    userId, action, entity: 'user', entityId: userId,
+    ipAddress: getClientIp(c), userAgent: c.req.header('user-agent') || 'unknown',
   });
+}
 
+authRoutes.post('/login', async (c) => {
+  const data = loginSchema.parse(await c.req.json());
+  const account = await prisma.user.findUnique({ where: { email: data.email } });
+  const denied = () => c.json({ success: false, error: "That email and password don't match an account." }, 401);
+  if (!account?.isActive || !isStaff(account.role)) {
+    await compare(data.password, '$2a$12$LJ3m4ys3Lg3Wc18e7BQhxOWSOAYRK5FPmxr.vC2YQ5LJCZaJ.r8Mu');
+    return denied();
+  }
+  // Keep bcrypt outside the transaction and verify the hash hasn't changed under us.
+  const valid = await compare(data.password, account.passwordHash);
+  const result = await prisma.$transaction(async (tx) => {
+    const user = await lockUser(tx, account.id);
+    if (!user?.isActive || !isStaff(user.role) || user.passwordHash !== account.passwordHash) return null;
+    if (user.lockedUntil && user.lockedUntil > new Date()) return { locked: true } as const;
+    if (!valid) {
+      const failedLogins = (user.lockedUntil ? 0 : user.failedLogins) + 1;
+      const lockedUntil = failedLogins >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_DURATION_MS) : null;
+      await tx.user.update({ where: { id: user.id }, data: { failedLogins, lockedUntil } });
+      return { failed: true, lockedUntil } as const;
+    }
+    await tx.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } });
+    return { user, tokens: await newSession(tx, user) };
+  });
+  if (!result) return denied();
+  if ('locked' in result) return c.json({ success: false, error: 'Account locked. Try again later.' }, 423);
+  if ('failed' in result) {
+    if (result.lockedUntil) await audit(c, account.id, 'ACCOUNT_LOCKED');
+    return denied();
+  }
+  const { user, tokens } = result;
+  await audit(c, user.id, 'LOGIN');
   return c.json({
     success: true,
-    data: issueTokens(c, { accessToken, refreshToken }, {
+    data: issueTokens(c, tokens, {
       user: { id: user.id, email: user.email, name: user.name, role: user.role },
     }),
   });
@@ -119,8 +103,8 @@ authRoutes.post('/login', async (c) => {
 const ROTATION_GRACE_MS = 30_000;
 
 /** Signs someone out everywhere, including tokens still inside the rotation grace period. */
-const endSessions = (userId: string) =>
-  prisma.refreshToken.updateMany({ where: { userId }, data: { isRevoked: true, rotatedAt: null } });
+const endSessions = (tx: Tx, userId: string) =>
+  tx.refreshToken.updateMany({ where: { userId }, data: { isRevoked: true, rotatedAt: null } });
 
 authRoutes.post('/refresh', async (c) => {
   const refreshToken = getRefreshTokenCookie(c);
@@ -129,72 +113,46 @@ authRoutes.post('/refresh', async (c) => {
   }
 
   const payload = await verifyRefreshToken(refreshToken);
-  if (!payload?.sub) {
+  if (!payload?.sub || typeof payload.sub !== 'string') {
     return c.json({ success: false, error: 'Invalid refresh token' }, 401);
   }
 
   const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
-  const storedToken = await prisma.refreshToken.findUnique({ where: { token: tokenHash } });
-
-  // Reloading twice quickly can lose the reply carrying the new cookie, so the browser honestly
-  // sends the old one again. Later than that, reuse means the token was copied.
-  const justRotated =
-    storedToken?.rotatedAt != null && Date.now() - storedToken.rotatedAt.getTime() < ROTATION_GRACE_MS;
-
-  if (!storedToken || (storedToken.isRevoked && !justRotated) || storedToken.expiresAt < new Date()) {
-    // Token reuse detected — revoke all tokens for this user
-    if (storedToken?.isRevoked) {
-      await endSessions(storedToken.userId);
-      log.warn({ userId: storedToken.userId }, 'Refresh token reuse detected — all tokens revoked');
+  const userId = payload.sub;
+  const tokens = await prisma.$transaction(async (tx) => {
+    const user = await lockUser(tx, userId);
+    if (!user?.isActive || !isStaff(user.role)) return null;
+    const stored = await tx.refreshToken.findUnique({ where: { token: tokenHash } });
+    if (!stored || stored.userId !== userId || stored.expiresAt <= new Date()) return null;
+    if (stored.isRevoked) {
+      // Only ordinary rotation allows a lost response to be retried.
+      if (!stored.rotatedAt) return null;
+      if (Date.now() - stored.rotatedAt.getTime() >= ROTATION_GRACE_MS) {
+        await endSessions(tx, userId);
+        log.warn({ userId }, 'Refresh token reuse detected — all tokens revoked');
+        return null;
+      }
+    } else {
+      await tx.refreshToken.update({ where: { id: stored.id }, data: { isRevoked: true, rotatedAt: new Date() } });
     }
-    return c.json({ success: false, error: 'Invalid refresh token' }, 401);
-  }
-
-  // Revoke old token (rotation)
-  if (!storedToken.isRevoked) {
-    await prisma.refreshToken.update({
-      where: { id: storedToken.id },
-      data: { isRevoked: true, rotatedAt: new Date() },
-    });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: payload.sub as string },
-    select: { id: true, email: true, name: true, role: true, isActive: true },
+    return newSession(tx, user);
   });
-
-  if (!user || !user.isActive) {
-    return c.json({ success: false, error: 'Account not found' }, 401);
-  }
-
-  const [newAccessToken, newRefreshToken] = await Promise.all([
-    signAccessToken({ sub: user.id, email: user.email, role: user.role }),
-    signRefreshToken({ sub: user.id }),
-  ]);
-
-  await prisma.refreshToken.create({
-    data: {
-      token: crypto.createHash('sha256').update(newRefreshToken).digest('hex'),
-      userId: user.id,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    },
-  });
-
-  return c.json({
-    success: true,
-    data: issueTokens(c, { accessToken: newAccessToken, refreshToken: newRefreshToken }),
-  });
+  if (!tokens) return c.json({ success: false, error: 'Invalid refresh token' }, 401);
+  return c.json({ success: true, data: issueTokens(c, tokens) });
 });
 
 authRoutes.post('/logout', requireAuth(), async (c) => {
   const user = c.get('user');
+  await prisma.$transaction(async (tx) => {
+    await lockUser(tx, user.id);
+    await endSessions(tx, user.id);
+  });
   clearRefreshTokenCookie(c);
-  await endSessions(user.id);
-
+  await audit(c, user.id, 'LOGOUT');
   return c.json({ success: true, message: 'Logged out successfully' });
 });
 
-authRoutes.get('/me', requireAuth(), async (c) => {
+authRoutes.get('/me', requireAuth(), requireAdmin(), async (c) => {
   const user = c.get('user');
   const fullUser = await prisma.user.findUnique({
     where: { id: user.id },
@@ -207,7 +165,7 @@ authRoutes.get('/me', requireAuth(), async (c) => {
   return c.json({ success: true, data: fullUser });
 });
 
-authRoutes.patch('/me', requireAuth(), async (c) => {
+authRoutes.patch('/me', requireAuth(), requireAdmin(), async (c) => {
   const user = c.get('user');
   const body = await c.req.json();
   const data = updateProfileSchema.parse(body);
@@ -232,7 +190,7 @@ authRoutes.patch('/me', requireAuth(), async (c) => {
   return c.json({ success: true, data: updatedUser });
 });
 
-authRoutes.post('/change-password', requireAuth(), async (c) => {
+authRoutes.post('/change-password', requireAuth(), requireAdmin(), async (c) => {
   const user = c.get('user');
   const body = await c.req.json();
   const data = changePasswordSchema.parse(body);
@@ -252,24 +210,20 @@ authRoutes.post('/change-password', requireAuth(), async (c) => {
   }
 
   const passwordHash = await hash(data.newPassword, 12);
-  // Signs out every other session and gives this one a new token.
-  const refreshToken = await signRefreshToken({ sub: user.id });
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    endSessions(user.id),
-    prisma.refreshToken.create({
-      data: {
-        token: crypto.createHash('sha256').update(refreshToken).digest('hex'),
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-    }),
-  ]);
-  setRefreshTokenCookie(c, refreshToken);
-
+  const tokens = await prisma.$transaction(async (tx) => {
+    const current = await lockUser(tx, user.id);
+    if (!current?.isActive || !isStaff(current.role) || current.passwordHash !== dbUser.passwordHash) return null;
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash, failedLogins: 0, lockedUntil: null } });
+    await tx.passwordReset.updateMany({ where: { userId: user.id, used: false }, data: { used: true } });
+    await endSessions(tx, user.id);
+    return newSession(tx, current);
+  });
+  if (!tokens) return c.json({ success: false, error: 'Please sign in again' }, 401);
+  setRefreshTokenCookie(c, tokens.refreshToken);
+  await audit(c, user.id, 'PASSWORD_CHANGED');
   log.info({ userId: user.id }, 'Password changed');
 
-  return c.json({ success: true, message: 'Password changed successfully' });
+  return c.json({ success: true, message: 'Password changed successfully', data: { accessToken: tokens.accessToken } });
 });
 
 const ADMIN_URL = process.env.ADMIN_URL || 'http://localhost:3001';
@@ -284,29 +238,21 @@ authRoutes.post('/forgot-password', async (c) => {
 
   const user = await prisma.user.findUnique({
     where: { email: data.email },
-    select: { id: true, name: true, email: true, isActive: true },
+    select: { id: true, name: true, email: true, role: true, isActive: true },
   });
 
-  if (!user || !user.isActive) {
+  if (!user || !user.isActive || !isStaff(user.role)) {
     return c.json(successResponse);
   }
 
-  // Invalidate any existing unused reset tokens for this user
-  await prisma.passwordReset.updateMany({
-    where: { userId: user.id, used: false },
-    data: { used: true },
-  });
-
-  // Generate reset token
   const token = crypto.randomBytes(32).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-
-  await prisma.passwordReset.create({
-    data: {
-      userId: user.id,
-      token: tokenHash,
-      expiresAt: new Date(Date.now() + RESET_TOKEN_EXPIRY_MS),
-    },
+  await prisma.$transaction(async (tx) => {
+    await lockUser(tx, user.id);
+    await tx.passwordReset.updateMany({ where: { userId: user.id, used: false }, data: { used: true } });
+    await tx.passwordReset.create({
+      data: { userId: user.id, token: tokenHash, expiresAt: new Date(Date.now() + RESET_TOKEN_EXPIRY_MS) },
+    });
   });
 
   const resetUrl = `${ADMIN_URL}/reset-password?token=${token}`;
@@ -344,20 +290,21 @@ authRoutes.post('/reset-password', async (c) => {
 
   const passwordHash = await hash(data.newPassword, 12);
 
-  // Update password and invalidate token in a transaction
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: resetRecord.userId },
-      data: { passwordHash, failedLogins: 0, lockedUntil: null },
-    }),
-    prisma.passwordReset.update({
-      where: { id: resetRecord.id },
+  const changed = await prisma.$transaction(async (tx) => {
+    const user = await lockUser(tx, resetRecord.userId);
+    if (!user?.isActive || !isStaff(user.role)) return false;
+    const claimed = await tx.passwordReset.updateMany({
+      where: { id: resetRecord.id, used: false, expiresAt: { gt: new Date() } },
       data: { used: true },
-    }),
-    // Revoke all refresh tokens for security
-    endSessions(resetRecord.userId),
-  ]);
-
+    });
+    if (!claimed.count) return false;
+    await tx.passwordReset.updateMany({ where: { userId: user.id, used: false }, data: { used: true } });
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash, failedLogins: 0, lockedUntil: null } });
+    await endSessions(tx, user.id);
+    return true;
+  });
+  if (!changed) return c.json({ success: false, error: 'Invalid or expired reset token' }, 400);
+  await audit(c, resetRecord.userId, 'PASSWORD_RESET');
   log.info({ userId: resetRecord.userId }, 'Password reset completed');
 
   return c.json({ success: true, message: 'Password has been reset successfully' });

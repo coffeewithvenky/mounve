@@ -17,7 +17,7 @@ async function seedUser() {
   return prisma.user.create({
     data: {
       email: CREDENTIALS.email,
-      name: 'Cookie Test',
+      name: 'Cookie Test', role: 'ADMIN',
       passwordHash: await hash(CREDENTIALS.password, 4),
     },
   });

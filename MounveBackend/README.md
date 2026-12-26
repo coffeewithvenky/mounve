@@ -87,6 +87,10 @@ The sweep runs every 10 minutes inside the API: it expires orders unpaid for two
 
 ## Staff admin
 
+- Active ADMIN and SUPER_ADMIN accounts share the same staff permissions. The API checks the current role, active flag and session on each protected request. CUSTOMER accounts cannot sign in to the admin or request staff reset links.
+- Logout and recovery revoke every session. Changing a password replaces the current session and invalidates outstanding recovery links. A failed-login lock blocks new sign-ins only. New passwords must fit bcrypt’s 72-byte UTF-8 limit.
+- Access tokens issued before session IDs were introduced must be refreshed. The admin client retries automatically when its refresh cookie is valid.
+
 - The browser calls `/api` on the admin's own address, so the sign-in cookie stays first-party. In development Next.js passes those calls on. In production the proxy must send the admin host's `/api/*` to the API directly, or every member of staff shares one rate limit.
 - The access token lives in memory for 15 minutes and `src/lib/api.ts` renews it. A refresh token works once (with 30 seconds' grace for a lost reply) and reusing one later signs the person out everywhere, as does signing out, so always go through that file.
 - `src/lib/orders.ts` decides which buttons an order shows. The API enforces the same rules; change both together.

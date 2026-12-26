@@ -4,7 +4,8 @@ import { z } from 'zod';
 export const emailSchema = z.string().trim().toLowerCase().email('Invalid email address').max(255);
 export const passwordSchema = z.string()
   .min(8, 'Password must be at least 8 characters')
-  .max(128)
+  // bcrypt only uses the first 72 bytes, including for multi-byte characters.
+  .refine((value) => new TextEncoder().encode(value).length <= 72, 'Password must be at most 72 UTF-8 bytes')
   .regex(/[A-Z]/, 'Password must contain an uppercase letter')
   .regex(/[a-z]/, 'Password must contain a lowercase letter')
   .regex(/[0-9]/, 'Password must contain a number')
