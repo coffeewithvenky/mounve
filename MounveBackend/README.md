@@ -2,6 +2,30 @@
 
 The API behind the Mounve shop (`apps/api`: catalogue, stock, guest bags, checkout, payments and refunds) and the staff admin site (`apps/admin`: Next.js). The API uses Hono, Prisma, PostgreSQL and Redis. Mounve shares its database, keys and accounts with no other shop.
 
+## Before upgrading a populated database
+
+Fresh databases use the normal migrations. If guest orders are already applied, skip this section.
+For a database still on `20260916190000_add_store_setting`, **stop automatic deployments and
+writers before upgrading**. The original guest migration fails on existing carts or orders
+and drops reviews, contact messages and subscribers even if those two tables are empty.
+
+1. Back up and rehearse on a restored PostgreSQL 16 copy. Confirm the first four migrations
+   succeeded and no later migration has started. For a partial migration, restore the backup
+   first. Never mark a partial upgrade as applied.
+2. Use the same database and public schema for psql and Prisma. Run
+   `psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f packages/db/upgrades/guest-orders.sql`
+   from MounveBackend with a libpq-compatible URL. The transaction rolls back on error.
+3. Check cart and order counts against the backup, totals, and contact fields. The upgrade
+   uses account email and name, plus the shipping phone. Old bags retain their lines but
+   cannot be reopened with guest cookies. Retired tables and account relationships move
+   to the restricted `mounve_legacy` schema. Include this data in privacy and retention reviews.
+4. Only after verification, record the equivalent upgrade and apply remaining migrations.
+
+```bash
+npx prisma migrate resolve --applied 20261222000000_guest_orders --schema packages/db/prisma/schema.prisma
+npm run db:deploy
+```
+
 ## Run it locally
 
 Needs Node.js 22 or newer (production uses 24) and Docker.
