@@ -645,6 +645,9 @@ p .textlink, li .textlink { display: inline; min-height: 0; font-size: inherit; 
 
 /* Generic grid (collections, search, wishlist) and mobile carousel (related products) */
 .product-grid { display: grid; gap: var(--space-7) var(--grid-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+  .product-grid:not(.product-rail) > li:only-child { grid-column: 1 / -1; }
+}
 @media (min-width: 1024px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .product-rail {

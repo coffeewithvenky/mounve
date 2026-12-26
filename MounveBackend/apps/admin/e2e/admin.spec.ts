@@ -46,6 +46,16 @@ test("signing in, moving around and signing out", async ({ page }, info) => {
   await expect(page.getByText("Sold out").first()).toBeVisible();
   await noSidewaysScroll(page);
   await shot(page, info, "home");
+  if (info.project.name === "mobile") {
+    const original = page.viewportSize()!;
+    const nav = page.getByRole("navigation", { name: "Admin" });
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: original.height });
+      await expect(nav.getByRole("link", { name: "Settings" })).toBeInViewport({ ratio: 1 });
+      expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    }
+    await page.setViewportSize(original);
+  }
 
   for (const name of ["Orders", "Products", "Sales", "Settings"]) {
     await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name }).click();

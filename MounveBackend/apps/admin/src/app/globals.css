@@ -719,7 +719,12 @@ dialog::backdrop {
     order: 1;
     display: flex;
     width: 100%;
-    overflow-x: auto;
+    flex-wrap: wrap;
+  }
+  .rail nav a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
   }
   .rail nav a:focus-visible {
     outline-offset: -2px;
@@ -741,6 +746,16 @@ dialog::backdrop {
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+@media (max-width: 480px) {
+  .rail {
+    padding-inline: 10px;
+  }
+  .rail nav a {
+    flex: 1 0 auto;
+    padding-inline: 4px;
+    font-size: 0.8125rem;
   }
 }
 @media (max-width: 560px) {

@@ -185,3 +185,11 @@ test.describe("keyboard & navigation", () => {
     await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   });
 });
+
+test("a single collection result fills the phone grid", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(BASE + "/collections/all?colour=Brown");
+  const grid = page.locator(".product-grid");
+  await expect(grid.locator(":scope > li:only-child")).toBeVisible();
+  expect(await grid.evaluate((el) => el.clientWidth - el.firstElementChild!.clientWidth)).toBeLessThanOrEqual(1);
+});

@@ -86,7 +86,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <ul className="product-grid" role="list">
           {filtered.map((p) => (
             <li key={p.handle}>
-              <ProductCard product={toCardData(p)} initialColour={colour} sizes="(min-width: 1024px) 25vw, 50vw" />
+              <ProductCard product={toCardData(p)} initialColour={colour} sizes={filtered.length === 1 ? "(max-width: 560px) 100vw, (min-width: 1024px) 25vw, 50vw" : "(min-width: 1024px) 25vw, 50vw"} />
             </li>
           ))}
         </ul>
