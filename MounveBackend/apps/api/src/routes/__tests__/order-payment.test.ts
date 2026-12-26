@@ -186,3 +186,14 @@ describe('GET /api/store/orders/:token', () => {
     }
   });
 });
+
+it('keeps stock reserved when a payment hold appears during cancellation', async () => {
+  const o = await placed();
+  calls.fetchPayments.mockImplementationOnce(async () => {
+    await prisma.order.update({ where: { id: o.id }, data: { refundNeeded: true, paymentIssue: 'Review pending' } });
+    return { items: [] };
+  });
+  expect(await closeUnpaidOrder(o.id)).toBe('mismatch');
+  expect((await o.order()).status).toBe('PENDING');
+  expect(await o.stock()).toBe(9);
+});

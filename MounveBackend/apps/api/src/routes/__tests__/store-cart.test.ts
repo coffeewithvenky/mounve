@@ -109,3 +109,12 @@ describe('guest bag', () => {
     expect((await store('POST', '/cart/items', { variantId: variant.id, quantity: 1 }, { token: await newBag() })).status).toBe(404);
   });
 });
+
+it('allows removing a withdrawn item but refuses increases', async () => {
+  const { product, variant } = await createProductWithVariant({ stock: 5 });
+  const { cart, token } = await createCartWithItem({ productId: product.id, variantId: variant.id, quantity: 1 });
+  await prisma.product.update({ where: { id: product.id }, data: { isActive: false } });
+  const path = '/cart/items/' + cart.items[0]!.id;
+  expect((await store('PATCH', path, { quantity: 2 }, { token })).body.code).toBe('UNAVAILABLE');
+  expect((await store('PATCH', path, { quantity: 0 }, { token })).body.data.lines).toEqual([]);
+});

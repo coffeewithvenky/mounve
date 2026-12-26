@@ -1,4 +1,4 @@
-import { prisma, type Prisma } from '@mounve/db';
+import { prisma, type Prisma, type Order } from '@mounve/db';
 import { log } from './logger';
 import { findOrderPayment, paymentMatches, type GatewayPayment } from './payments';
 import { alertStaff, notifyOrderPaid } from './order-notifications';
@@ -106,11 +106,10 @@ export async function confirmPayment(orderId: string, payment: GatewayPayment): 
 /** mismatch: a payment of the wrong amount is waiting for staff to refund it. */
 export type CloseOutcome = 'cancelled' | 'paid' | 'in_flight' | 'mismatch' | 'unreachable' | 'not_open';
 
-/** Cancels an unpaid order and frees its stock, but only after Razorpay confirms nobody paid. */
-export async function closeUnpaidOrder(orderId: string): Promise<CloseOutcome> {
-  const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
-  if (order.status !== 'PENDING') return order.paymentStatus === 'PAID' && order.status !== 'CANCELLED' ? 'paid' : 'not_open';
-
+// Both retries and cancellations must check the gateway, even before a webhook arrives.
+export async function checkPendingPayment(order: Order): Promise<Exclude<CloseOutcome, 'cancelled'> | 'unpaid'> {
+  const orderId = order.id;
+  if (order.refundNeeded || order.paymentIssue) return 'mismatch';
   if (order.razorpayOrderId) {
     let payment: GatewayPayment | null;
     try {
@@ -128,9 +127,24 @@ export async function closeUnpaidOrder(orderId: string): Promise<CloseOutcome> {
     if (payment) return 'in_flight';
   }
 
+  return 'unpaid';
+}
+
+/** Cancels an unpaid order and frees its stock, but only after Razorpay confirms nobody paid. */
+export async function closeUnpaidOrder(orderId: string): Promise<CloseOutcome> {
+  const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+  if (order.status !== 'PENDING') return order.paymentStatus === 'PAID' && order.status !== 'CANCELLED' ? 'paid' : 'not_open';
+
+  const outcome = await checkPendingPayment(order);
+  if (outcome !== 'unpaid') return outcome;
+
   const cancelled = await prisma.$transaction(async (tx) => {
     const result = await tx.order.updateMany({
-      where: { id: orderId, status: 'PENDING', ...UNPAID },
+      // Don't release stock if a payment order or a hold appeared during the lookup.
+      where: {
+        id: orderId, status: 'PENDING', ...UNPAID,
+        razorpayOrderId: order.razorpayOrderId, refundNeeded: false, paymentIssue: null,
+      },
       data: { status: 'CANCELLED' },
     });
     if (result.count) await restockItems(tx, orderId);
@@ -140,5 +154,6 @@ export async function closeUnpaidOrder(orderId: string): Promise<CloseOutcome> {
 
   // A webhook got there while we were asking.
   const current = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+  if (current.status === 'PENDING') return current.refundNeeded || current.paymentIssue ? 'mismatch' : 'in_flight';
   return current.paymentStatus === 'PAID' && current.status !== 'CANCELLED' ? 'paid' : 'not_open';
 }

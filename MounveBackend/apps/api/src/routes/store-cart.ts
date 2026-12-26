@@ -24,17 +24,16 @@ storeCartRoutes.post('/items', async (c) => {
   const cartId = c.get('cartId');
   const { variantId, quantity } = addToCartSchema.parse(await c.req.json());
 
-  const variant = await prisma.productVariant.findUnique({
-    where: { id: variantId },
-    include: { product: { select: { isActive: true } } },
-  });
-  if (!variant?.product.isActive) {
-    return c.json({ success: false, code: 'UNAVAILABLE', error: 'This item is no longer available.' }, 404);
-  }
-
   // Locking the bag makes two quick clicks add up instead of colliding.
   const problem = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Cart" WHERE id = ${cartId} FOR UPDATE`;
+    const variant = await tx.productVariant.findUnique({
+      where: { id: variantId },
+      include: { product: { select: { isActive: true } } },
+    });
+    if (!variant?.product.isActive) {
+      return { success: false, code: 'UNAVAILABLE', error: 'This item is no longer available.' };
+    }
     const existing = await tx.cartItem.findUnique({ where: { cartId_variantId: { cartId, variantId } } });
     if (!existing && (await tx.cartItem.count({ where: { cartId } })) >= MAX_CART_ITEMS) {
       return { success: false, code: 'BAG_FULL', error: 'Your bag is full.' };
@@ -52,7 +51,7 @@ storeCartRoutes.post('/items', async (c) => {
     await tx.cart.update({ where: { id: cartId }, data: { updatedAt: new Date() } });
     return null;
   });
-  if (problem) return c.json(problem, 409);
+  if (problem) return c.json(problem, problem.code === 'UNAVAILABLE' ? 404 : 409);
 
   return c.json({ success: true, data: await cartView(cartId) });
 });
@@ -61,20 +60,29 @@ storeCartRoutes.patch('/items/:itemId', async (c) => {
   const cartId = c.get('cartId');
   const { quantity } = updateCartItemSchema.parse(await c.req.json());
 
-  const item = await prisma.cartItem.findFirst({
-    where: { id: c.req.param('itemId'), cartId },
-    include: { variant: { select: { stock: true } } },
-  });
-  if (!item) return c.json({ success: false, code: 'ITEM_NOT_FOUND', error: 'That item is no longer in your bag.' }, 404);
-  // Reducing is always allowed, even if stock has since dropped below the new quantity.
-  if (quantity > item.quantity) {
-    const held = (await heldUnits(prisma, cartId)).get(item.variantId) ?? 0;
-    if (quantity > item.variant.stock + held) return c.json(NOT_ENOUGH, 409);
-  }
+  const problem = await prisma.$transaction(async (tx) => {
+    // Serialize quantity changes with additions, reservations and payment confirmation.
+    await tx.$queryRaw`SELECT id FROM "Cart" WHERE id = ${cartId} FOR UPDATE`;
+    const item = await tx.cartItem.findFirst({
+      where: { id: c.req.param('itemId'), cartId },
+      include: { variant: { select: { stock: true, product: { select: { isActive: true } } } } },
+    });
+    if (!item) return { success: false, code: 'ITEM_NOT_FOUND', error: 'That item is no longer in your bag.' };
+    // Reducing is always allowed, even if stock has since dropped below the new quantity.
+    if (quantity > item.quantity) {
+      if (!item.variant.product.isActive) {
+        return { success: false, code: 'UNAVAILABLE', error: 'This item is no longer available.' };
+      }
+      const held = (await heldUnits(tx, cartId)).get(item.variantId) ?? 0;
+      if (quantity > item.variant.stock + held) return NOT_ENOUGH;
+    }
 
-  if (quantity === 0) await prisma.cartItem.deleteMany({ where: { id: item.id } });
-  else await prisma.cartItem.updateMany({ where: { id: item.id }, data: { quantity } });
-  await prisma.cart.update({ where: { id: cartId }, data: { updatedAt: new Date() } });
+    if (quantity === 0) await tx.cartItem.deleteMany({ where: { id: item.id } });
+    else await tx.cartItem.updateMany({ where: { id: item.id }, data: { quantity } });
+    await tx.cart.update({ where: { id: cartId }, data: { updatedAt: new Date() } });
+    return null;
+  });
+  if (problem) return c.json(problem, problem.code === 'OUT_OF_STOCK' ? 409 : 404);
 
   return c.json({ success: true, data: await cartView(cartId) });
 });

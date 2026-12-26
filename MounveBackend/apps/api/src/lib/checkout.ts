@@ -3,7 +3,7 @@ import { prisma, type Order } from '@mounve/db';
 import { toPaise, toRupees, type CheckoutInput } from '@mounve/shared';
 import { loadCartLines, subtotalOf, type PricedLine } from './cart';
 import { log } from './logger';
-import { closeUnpaidOrder } from './order-payment';
+import { checkPendingPayment, closeUnpaidOrder } from './order-payment';
 import { buildQuote, loadPricingSettings, priceOrder, type PricingSettings } from './pricing';
 import { razorpay } from './razorpay';
 
@@ -68,6 +68,7 @@ async function reserveOrder(cartId: string, input: CheckoutInput, settings: Pric
 
     const open = await tx.order.findFirst({ where: { cartId, status: 'PENDING' } });
     if (open) {
+      if (open.refundNeeded || open.paymentIssue) throw tryAgain();
       if (canReuse(open, fingerprint)) return open;
       throw tryAgain();
     }
@@ -122,9 +123,24 @@ async function reserveOrder(cartId: string, input: CheckoutInput, settings: Pric
   });
 }
 
-/** Gives the order its Razorpay order. Kept outside the transaction because it is a network call. */
-async function ensureRazorpayOrder(order: Order): Promise<Order> {
-  if (order.razorpayOrderId) return order;
+// Share concurrent Pay clicks within this API process. The conditional write below
+// remains authoritative when separate instances race.
+const creating = new Map<string, Promise<Order>>();
+
+function ensureRazorpayOrder(order: Order): Promise<Order> {
+  if (order.razorpayOrderId) return Promise.resolve(order);
+  const pending = creating.get(order.id);
+  if (pending) return pending;
+  const request = createGatewayOrder(order).finally(() => creating.delete(order.id));
+  creating.set(order.id, request);
+  return request;
+}
+
+async function createGatewayOrder(order: Order): Promise<Order> {
+  // A previous request may have completed after this caller reserved the bag.
+  const fresh = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+  if (fresh.status !== 'PENDING' || fresh.refundNeeded || fresh.paymentIssue) throw tryAgain();
+  if (fresh.razorpayOrderId) return fresh;
   let created: { id: string };
   try {
     created = await razorpay.orders.create({
@@ -145,7 +161,7 @@ async function ensureRazorpayOrder(order: Order): Promise<Order> {
   });
   // Another request may have attached one first; both shoppers' tabs must use the same one.
   const current = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
-  if (current.status !== 'PENDING' || !current.razorpayOrderId) throw tryAgain();
+  if (current.status !== 'PENDING' || current.refundNeeded || current.paymentIssue || !current.razorpayOrderId) throw tryAgain();
   return current;
 }
 
@@ -161,8 +177,11 @@ export async function startCheckout(cartId: string, input: CheckoutInput, key: s
   const { fingerprint } = priceBag(await loadCartLines(prisma, cartId), input, settings);
 
   const open = await prisma.order.findFirst({ where: { cartId, status: 'PENDING' } });
-  if (open && !canReuse(open, fingerprint)) {
-    switch (await closeUnpaidOrder(open.id)) {
+  if (open) {
+    const outcome = canReuse(open, fingerprint)
+      ? await checkPendingPayment(open)
+      : await closeUnpaidOrder(open.id);
+    switch (outcome) {
       case 'paid':
         return { status: 'paid', order: open };
       case 'in_flight':

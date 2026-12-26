@@ -111,6 +111,7 @@ describe('POST /api/store/checkout', () => {
     const results = await Promise.all([1, 2, 3].map(() => checkout(token, TOTAL)));
     expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(new Set(results.map((r) => r.body.data.razorpayOrderId)).size).toBe(1);
+    expect(calls.createOrder).toHaveBeenCalledTimes(1);
     expect(await prisma.order.count()).toBe(1);
     expect(await stock()).toBe(9);
   });
@@ -183,5 +184,42 @@ describe('POST /api/store/checkout', () => {
     const attempt = () => store('POST', '/checkout', checkoutBody(1), { token, headers: { 'X-Shopper-IP': '203.0.113.50' } });
     for (let i = 0; i < 10; i++) expect((await attempt()).status).toBe(409);
     expect((await attempt()).status).toBe(429);
+  });
+});
+
+describe('retrying an unchanged checkout', () => {
+  it('recognizes a capture even before the webhook, without reserving again', async () => {
+    const { token, stock } = await bag({ stock: 1 });
+    const first = await checkout(token, TOTAL);
+    gateway.pay(first.body.data.razorpayOrderId, TOTAL);
+    const retry = await checkout(token, TOTAL);
+    expect(retry.body.data).toEqual({ status: 'paid', orderToken: first.body.data.orderToken });
+    expect(await stock()).toBe(0);
+    expect(await prisma.cartItem.count()).toBe(0);
+    expect(await prisma.order.count()).toBe(1);
+  });
+
+  it.each([
+    ['authorized', TOTAL, 'PAYMENT_IN_PROGRESS'],
+    ['captured', TOTAL - 1, 'PAYMENT_PROBLEM'],
+  ] as const)('holds stock when a payment is %s and unresolved', async (status, amount, code) => {
+    const { token, stock } = await bag();
+    const first = await checkout(token, TOTAL);
+    gateway.pay(first.body.data.razorpayOrderId, amount, status);
+    const retry = await checkout(token, TOTAL);
+    expect(retry.body.code).toBe(code);
+    expect(retry.status).toBe(409);
+    expect(await stock()).toBe(9);
+    expect(gateway.orders).toHaveLength(1);
+  });
+
+  it('keeps the reservation if payment lookup fails, then resumes the same order', async () => {
+    const { token, stock } = await bag();
+    const first = await checkout(token, TOTAL);
+    calls.fetchPayments.mockRejectedValueOnce(new Error('offline'));
+    expect((await checkout(token, TOTAL)).status).toBe(503);
+    expect((await checkout(token, TOTAL)).body.data).toEqual(first.body.data);
+    expect(await stock()).toBe(9);
+    expect(gateway.orders).toHaveLength(1);
   });
 });
