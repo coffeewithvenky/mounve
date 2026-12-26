@@ -106,6 +106,7 @@ adminOrderRoutes.patch('/:id/status', async (c) => {
         include: { refunds: { where: { status: { not: 'FAILED' } } } },
       });
       const refunded = order.refunds.reduce((sum, refund) => sum + toPaise(refund.amount), 0);
+      if (order.paymentStatus !== 'PAID') return 'unpaid';
       if (order.refundNeeded || refunded >= toPaise(order.total)) return 'refund';
     }
     const { count } = await tx.order.updateMany({
@@ -114,6 +115,9 @@ adminOrderRoutes.patch('/:id/status', async (c) => {
     });
     return count ? 'claimed' : 'changed';
   });
+  if (claim === 'unpaid') {
+    return c.json({ success: false, error: 'Payment must be confirmed before shipping.' }, 409);
+  }
   if (claim === 'refund') {
     return c.json({ success: false, error: 'This order has been refunded, or has a payment to refund. It cannot be shipped.' }, 409);
   }
@@ -145,19 +149,22 @@ adminOrderRoutes.patch('/:id/status', async (c) => {
     shiprocketOutcome = !shipment ? 'failed' : shipment.trackingNumber ? 'created' : 'partial';
     if (shipment) {
       pickupScheduled = Boolean(shipment.trackingNumber && shipment.pickupScheduled);
-      await prisma.order.update({
-        where: { id },
-        data: {
-          shiprocketShipmentId: String(shipment.shipmentId),
-          ...(shipment.trackingNumber ? { trackingNumber: shipment.trackingNumber } : {}),
-        },
+      // Keep the booking reference, but don't replace tracking entered during the courier call.
+      await prisma.$transaction(async (tx) => {
+        await tx.order.update({ where: { id }, data: { shiprocketShipmentId: String(shipment.shipmentId) } });
+        if (shipment.trackingNumber) {
+          await tx.order.updateMany({
+            where: { id, status: 'SHIPPED', trackingNumber: null },
+            data: { trackingNumber: shipment.trackingNumber },
+          });
+        }
       });
     }
   }
 
   const order = await prisma.order.findUniqueOrThrow({ where: { id } });
   const trackingAdded = status === 'SHIPPED' && order.trackingNumber && order.trackingNumber !== existing.trackingNumber;
-  if (nowShipped || trackingAdded) notifyShipped(id);
+  if (order.status === 'SHIPPED' && (nowShipped || trackingAdded)) notifyShipped(id);
 
   await audit(c, 'ORDER_STATUS_UPDATED', id, { status, trackingNumber: order.trackingNumber, shiprocketOutcome, pickupScheduled });
   return c.json({ success: true, data: order, shiprocketOutcome, pickupScheduled });
@@ -218,10 +225,6 @@ adminOrderRoutes.post('/:id/cancel', async (c) => {
 adminOrderRoutes.post('/:id/refund', async (c) => {
   const id = c.req.param('id');
   const { amount, reason, restockItemIds } = refundSchema.parse(await c.req.json());
-  const order = await prisma.order.findUnique({ where: { id }, select: { status: true } });
-  if ((order?.status === 'SHIPPED' || order?.status === 'DELIVERED') && !restockItemIds) {
-    return c.json({ success: false, error: 'Choose which items go back into stock, or none.' }, 400);
-  }
   try {
     const refund = await issueRefund({ orderId: id, issuedById: c.get('user').id, amount, reason, restockItemIds });
     await audit(c, 'ORDER_REFUNDED', id, { amount: refund.amount, reason, restockItemIds, razorpayRefundId: refund.razorpayRefundId });

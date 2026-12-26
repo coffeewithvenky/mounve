@@ -299,3 +299,66 @@ describe('refunds', () => {
     });
   });
 });
+
+describe('shipping and refund safeguards', () => {
+  it('requires settled payment even if the order is already processing', async () => {
+    const o = await order({ paymentStatus: 'FAILED' });
+    expect((await call('PATCH', `/${o.id}/status`, { status: 'SHIPPED' })).status).toBe(409);
+    expect(createShipment).not.toHaveBeenCalled();
+    expect((await o.now()).status).toBe('PROCESSING');
+  });
+
+  it('preserves staff tracking entered while the courier responds', async () => {
+    const o = await order();
+    createShipment.mockImplementationOnce(async () => {
+      await prisma.order.update({ where: { id: o.id }, data: { trackingNumber: 'MANUAL' } });
+      return { shipmentId: 42, trackingNumber: 'AUTO', pickupScheduled: true };
+    });
+    await call('PATCH', `/${o.id}/status`, { status: 'SHIPPED' });
+    expect(await o.now()).toMatchObject({ trackingNumber: 'MANUAL', shiprocketShipmentId: '42' });
+  });
+
+  it('does not restock or notify the buyer for an immediately failed refund', async () => {
+    const o = await order();
+    gateway.refundStatus = 'failed';
+    const result = await call('POST', `/${o.id}/refund`, { restockItemIds: [o.itemId] });
+    expect(result.status).toBe(502);
+    expect(await o.now()).toMatchObject({ refundNeeded: true, refunds: [{ status: 'FAILED' }] });
+    expect(await o.stock()).toBe(8);
+    await vi.waitFor(() => expect(subjects()).toHaveLength(1));
+    expect(subjects(ASHA)).toHaveLength(0);
+  });
+
+  it('rejects restock choices from a different order before sending money', async () => {
+    const a = await order();
+    const b = await order();
+    expect((await call('POST', `/${a.id}/refund`, { restockItemIds: [b.itemId] })).status).toBe(400);
+    expect(calls.refund).not.toHaveBeenCalled();
+  });
+
+  it('keeps a timed-out refund reserved while the provider history is incomplete', async () => {
+    const o = await order();
+    calls.refund.mockRejectedValueOnce({ statusCode: 408 });
+    expect((await call('POST', `/${o.id}/refund`)).status).toBe(502);
+    await prisma.refund.updateMany({ data: { createdAt: new Date(Date.now() - 660000) } });
+    const items = Array.from({ length: 100 }, (_, i) => ({ id: 'other' + i }));
+    calls.fetchRefunds.mockResolvedValueOnce({ items }).mockResolvedValueOnce({ items });
+    await reconcileRefunds();
+    expect((await o.now()).refunds[0]?.status).toBe('PENDING');
+    expect((await call('POST', `/${o.id}/refund`)).status).toBe(400);
+    expect(calls.refund).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks subsequent pages before releasing an unanswered refund', async () => {
+    const o = await order();
+    calls.refund.mockRejectedValueOnce(new Error('timeout'));
+    await call('POST', `/${o.id}/refund`, { restockItemIds: [o.itemId] });
+    const refundId = (await o.now()).refunds[0]!.id;
+    await prisma.refund.updateMany({ data: { createdAt: new Date(Date.now() - 660000) } });
+    calls.fetchRefunds.mockResolvedValueOnce({ items: Array.from({ length: 100 }, (_, i) => ({ id: 'other' + i })) })
+      .mockResolvedValueOnce({ items: [{ id: 'rfnd_found', status: 'processed', notes: { refundId } }] });
+    await reconcileRefunds();
+    expect(await o.now()).toMatchObject({ paymentStatus: 'REFUNDED', refunds: [{ status: 'PROCESSED' }] });
+    expect(await o.stock()).toBe(10);
+  });
+});
