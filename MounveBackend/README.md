@@ -25,6 +25,7 @@ Checkout needs Razorpay test keys in `.env`. Without them, everything up to paym
 ## Checks
 
 ```bash
+npm run test:unit -w @mounve/api  # no database, Redis or payment credentials needed
 npm run typecheck
 npm test                    # needs the Docker databases; uses its own mounve_test databases
 npm run test:e2e            # admin in a browser, against the real API and a stand-in Razorpay

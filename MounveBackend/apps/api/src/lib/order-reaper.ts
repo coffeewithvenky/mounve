@@ -30,14 +30,35 @@ export async function expireUnpaidOrders(): Promise<number> {
 }
 
 export async function sweep(): Promise<void> {
-  await expireUnpaidOrders();
-  await reconcileRefunds();
-  await prisma.cart.deleteMany({ where: { updatedAt: { lt: new Date(Date.now() - BAG_LIFETIME_MS) } } });
+  // Keep the jobs sequential, but allow independent work to finish after a failure.
+  const failures: unknown[] = [];
+  for (const job of [
+    expireUnpaidOrders,
+    reconcileRefunds,
+    () => prisma.cart.deleteMany({ where: { updatedAt: { lt: new Date(Date.now() - BAG_LIFETIME_MS) } } }),
+  ]) {
+    try {
+      await job();
+    } catch (err) {
+      failures.push(err);
+    }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Order maintenance failed');
 }
 
-/** Called from index.ts, not app.ts, so it never runs in tests. */
 export function startSweeper(): void {
-  const run = () => void sweep().catch((err) => log.error({ err }, 'Order sweep failed'));
+  let running = false;
+  const run = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await sweep();
+    } catch (err) {
+      log.error({ err }, 'Order sweep failed');
+    } finally {
+      running = false;
+    }
+  };
   setTimeout(run, FIRST_SWEEP_DELAY_MS).unref();
   setInterval(run, SWEEP_INTERVAL_MS).unref();
 }
