@@ -10,11 +10,13 @@ import type { ProductCardData } from "@/lib/product-card";
 export function ProductCard({
   product,
   initialColour,
+  eager = false,
   sizes = "(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 78vw",
   variant = "default",
 }: {
   product: ProductCardData;
   initialColour?: string;
+  eager?: boolean;
   sizes?: string;
   /** "showcase": homepage grid styling (flat shot on cream, centred text, no wishlist). */
   variant?: "default" | "showcase";
@@ -30,7 +32,7 @@ export function ProductCard({
     <article className={`product-card product-card--${variant}`}>
       <div className="product-card__media">
         <Link href={href} tabIndex={-1} aria-hidden="true" className="product-card__image-link">
-          {image && <Img key={image.url} src={image.url} alt="" width={image.width} height={image.height} sizes={sizes} />}
+          {image && <Img loading={eager ? "eager" : "lazy"} key={image.url} src={image.url} alt="" width={image.width} height={image.height} sizes={sizes} />}
           {alt && <Img className="product-card__alt" src={alt.url} alt="" width={alt.width} height={alt.height} sizes={sizes} />}
         </Link>
         {variant === "default" && <WishlistButton handle={product.handle} title={product.title} />}

@@ -7,6 +7,8 @@ import { ColourFabric } from "@/components/home/ColourFabric";
 import { ProductGrid } from "@/components/home/ProductGrid";
 import { Lifestyle } from "@/components/home/Lifestyle";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export const revalidate = 300;
 
 /** Section order follows the section map in Ref/SectionBoard.png (01–10). */

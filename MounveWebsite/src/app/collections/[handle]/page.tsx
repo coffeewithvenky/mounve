@@ -84,9 +84,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
 
       {filtered.length ? (
         <ul className="product-grid" role="list">
-          {filtered.map((p) => (
+          {filtered.map((p, index) => (
             <li key={p.handle}>
-              <ProductCard product={toCardData(p)} initialColour={colour} sizes={filtered.length === 1 ? "(max-width: 560px) 100vw, (min-width: 1024px) 25vw, 50vw" : "(min-width: 1024px) 25vw, 50vw"} />
+              <ProductCard eager={index === 0} product={toCardData(p)} initialColour={colour} sizes={filtered.length === 1 ? "(max-width: 560px) 100vw, (min-width: 1024px) 25vw, 50vw" : "(min-width: 1024px) 25vw, 50vw"} />
             </li>
           ))}
         </ul>

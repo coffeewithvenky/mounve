@@ -3,10 +3,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { commerce } from "@/lib/commerce";
 import { toCardData } from "@/lib/product-card";
-import { siteUrl } from "@/lib/site";
+import { site, siteUrl } from "@/lib/site";
 import { withBasePath } from "@/lib/base-path";
 import { ProductView } from "@/components/product/ProductView";
 import { ProductCard } from "@/components/product/ProductCard";
+
+function offerUrl(handle: string, options: { name: string; value: string }[]) {
+  const url = new URL(`${siteUrl}/products/${handle}`);
+  for (const { name, value } of options) {
+    if (name === "Neck type") url.searchParams.set("neck", value);
+    if (name === "Colour") url.searchParams.set("colour", value);
+    if (name === "Size") url.searchParams.set("size", value);
+  }
+  return url.href;
+}
 
 type Props = {
   params: Promise<{ handle: string }>;
@@ -24,6 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/products/${product.handle}` },
     openGraph: {
       type: "website",
+      url: `${siteUrl}/products/${product.handle}`,
       title: product.title,
       description: product.description.slice(0, 160),
       images: image && !image.url.endsWith(".svg") ? [{ url: image.url, width: image.width, height: image.height, alt: image.alt }] : undefined,
@@ -49,6 +60,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
     name: product.title,
     description: product.description,
     url: `${siteUrl}/products/${product.handle}`,
+    brand: { "@type": "Brand", name: site.name },
     productGroupID: product.id,
     variesBy: product.options.map((o) => (o.name === "Colour" ? "https://schema.org/color" : o.name === "Size" ? "https://schema.org/size" : o.name)),
     hasVariant: product.variants.map((v) => ({
@@ -66,7 +78,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         price: v.price.amount,
         priceCurrency: v.price.currencyCode,
         availability: v.availableForSale ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        url: `${siteUrl}/products/${product.handle}`,
+        url: offerUrl(product.handle, v.selectedOptions),
       },
     })),
   };
