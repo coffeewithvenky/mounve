@@ -1,9 +1,9 @@
 import Razorpay from 'razorpay';
 
-if (process.env.NODE_ENV === 'production' && !process.env.RAZORPAY_KEY_ID) {
+if (process.env.NODE_ENV === 'production' && process.env.MOUNVE_CATALOG_ONLY !== 'true' && !process.env.RAZORPAY_KEY_ID) {
   throw new Error('RAZORPAY_KEY_ID must be set in production');
 }
-if (process.env.NODE_ENV === 'production' && !process.env.RAZORPAY_KEY_SECRET) {
+if (process.env.NODE_ENV === 'production' && process.env.MOUNVE_CATALOG_ONLY !== 'true' && !process.env.RAZORPAY_KEY_SECRET) {
   throw new Error('RAZORPAY_KEY_SECRET must be set in production');
 }
 

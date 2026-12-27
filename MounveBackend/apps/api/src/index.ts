@@ -18,7 +18,7 @@ const server = serve({ fetch: app.fetch, port }, (info) => {
 // Periodically cancel abandoned checkouts and free their reserved stock —
 // see lib/order-reaper.ts. Started here (not in app.ts) so it never runs
 // during tests.
-startSweeper();
+if (process.env.MOUNVE_CATALOG_ONLY !== 'true') startSweeper();
 
 // docker compose stop / a rolling redeploy sends SIGTERM. Without handling
 // it, the process dies immediately and cuts off whatever requests happen to

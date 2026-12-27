@@ -47,12 +47,17 @@ app.route('/api/products', productRoutes);
 app.route('/api/settings', settingsRoutes);
 app.route('/api/admin/orders', adminOrderRoutes);
 app.route('/api/admin', adminRoutes);
-app.route('/api/webhooks', webhookRoutes);
-
-app.use('/api/store/*', requireStorefront());
-app.route('/api/store/cart', storeCartRoutes);
-app.route('/api/store/checkout', storeCheckoutRoutes);
-app.route('/api/store/orders', storeOrderRoutes);
+if (process.env.MOUNVE_CATALOG_ONLY === 'true') {
+  for (const path of ['/api/webhooks/*', '/api/store/*']) {
+    app.all(path, (c) => c.json({ error: 'Catalog only' }, 503));
+  }
+} else {
+  app.route('/api/webhooks', webhookRoutes);
+  app.use('/api/store/*', requireStorefront());
+  app.route('/api/store/cart', storeCartRoutes);
+  app.route('/api/store/checkout', storeCheckoutRoutes);
+  app.route('/api/store/orders', storeOrderRoutes);
+}
 
 // Filenames are always <uuid>.<ext>, so this pattern also blocks path traversal.
 app.get('/uploads/:filename', async (c) => {

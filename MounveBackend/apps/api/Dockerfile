@@ -1,5 +1,6 @@
 # Build from MounveBackend/: docker build -f apps/api/Dockerfile .
 FROM node:24-alpine AS base
+RUN apk add --no-cache openssl
 WORKDIR /app
 
 FROM base AS deps
